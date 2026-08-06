@@ -11,7 +11,7 @@
     "db:up": "drizzle-kit up"
   },
   "dependencies": {
-    "@expo/vector-icons": "^15.0.2",
+    "@react-native-vector-icons/ionicons": "^13.1.2",
     "@shopify/flash-list": "2.0.2",
     "drizzle-orm": "1.0.0-rc.4",
     "expo": "~57.0.9",

@@ -4,7 +4,7 @@ import {
   TouchableOpacity, ScrollView, TextInputProps, ViewStyle,
 } from 'react-native';
 import { StyleSheet, useStyles } from 'react-native-unistyles';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@react-native-vector-icons/ionicons';
 import { CATEGORIES, CATEGORY_META, UNITS, type Category } from '@/theme';
 
 // ─── Labelled TextInput ───────────────────────────────────────────────────────

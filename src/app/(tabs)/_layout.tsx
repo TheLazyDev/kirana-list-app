@@ -1,6 +1,6 @@
 import { Tabs } from 'expo-router';
 import { View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@react-native-vector-icons/ionicons';
 import { StyleSheet, useStyles } from 'react-native-unistyles';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
