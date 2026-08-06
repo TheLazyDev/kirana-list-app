@@ -41,6 +41,6 @@
     "@types/react": "~19.2.3",
     "babel-plugin-inline-import": "3.0.0",
     "drizzle-kit": "1.0.0-rc.4",
-    "typescript": "~6.0.3"
+    "typescript": "~7.0.2"
   }
 }
