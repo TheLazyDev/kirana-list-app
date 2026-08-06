@@ -1,0 +1,847 @@
+import React, { useCallback, useMemo, useState } from 'react';
+import {
+  View, Text, TouchableOpacity, Alert, TextInput, Modal,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { router } from 'expo-router';
+import { FlashList } from '@shopify/flash-list';
+import { Ionicons } from '@expo/vector-icons';
+import { StyleSheet,  } from 'react-native-unistyles';
+import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
+import { and, eq } from 'drizzle-orm';
+import * as Haptics from 'expo-haptics';
+
+import { CATEGORY_META, CATEGORIES, type Category } from '@/theme';
+import { useSettings } from '@/store';
+import { db, orders, vendors, type Item, type OrderWithItems } from '@/db';
+import { orderRepository } from '@/db/repositories/order.repository';
+import {
+  formatOrderMessage, orderProgress, orderDisplayLabel, formatQty,
+  monthLabel, getCurrentMonth, getCurrentYear, sendWhatsApp,
+} from '@/utils';
+
+import { Button } from '@/components/ui/Button';
+import { StatusBadge, CategoryPill, EmptyState } from '@/components/ui/Badges';
+
+// ─── New List Modal ───────────────────────────────────────────────────────────
+// Prompts for a household label when creating a new order.
+
+function NewListModal({
+  visible,
+  onConfirm,
+  onCancel,
+}: {
+  visible: boolean;
+  onConfirm: (label: string) => void;
+  onCancel: () => void;
+}) {
+  const { styles, theme } = useStyles(stylesheet);
+  const [label, setLabel] = useState('');
+
+  const handleConfirm = () => {
+    if (!label.trim()) { Alert.alert('Label required', 'Enter a name for this list, e.g. "Main House" or "Parents".'); return; }
+    onConfirm(label.trim());
+    setLabel('');
+  };
+
+  const handleCancel = () => {
+    setLabel('');
+    onCancel();
+  };
+
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={handleCancel}>
+      <View style={styles.modalOverlay}>
+        <View style={styles.modalCard}>
+          <Text style={styles.modalTitle}>New list</Text>
+          <Text style={styles.modalDesc}>
+            Give this list a label so you can tell it apart from other lists for the same store this month.
+          </Text>
+          <TextInput
+            style={styles.modalInput}
+            placeholder='e.g. "Main House" or "Parents"'
+            placeholderTextColor={theme.colors.textFaint}
+            value={label}
+            onChangeText={setLabel}
+            autoFocus
+            autoCapitalize="words"
+            onSubmitEditing={handleConfirm}
+          />
+          <View style={styles.modalActions}>
+            <Button label="Cancel" onPress={handleCancel} variant="ghost" style={{ flex: 1 }} />
+            <Button label="Create" onPress={handleConfirm} style={{ flex: 1 }} />
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+// ─── Draft Switcher ───────────────────────────────────────────────────────────
+// Pill selector shown when multiple drafts exist for the current month.
+
+function DraftSwitcher({
+  drafts,
+  activeDraftId,
+  onSelect,
+  onNew,
+}: {
+  drafts: OrderWithItems[];
+  activeDraftId: string;
+  onSelect: (id: string) => void;
+  onNew: () => void;
+}) {
+  const { styles, theme } = useStyles(stylesheet);
+  return (
+    <View style={styles.switcherRow}>
+      <FlashList
+        data={drafts}
+        horizontal
+        estimatedItemSize={100}
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={{ paddingLeft: 16, paddingRight: 8 }}
+        keyExtractor={(d) => d.id}
+        renderItem={({ item: draft }) => {
+          const active = draft.id === activeDraftId;
+          return (
+            <TouchableOpacity
+              onPress={() => onSelect(draft.id)}
+              style={[styles.switcherPill, active && styles.switcherPillActive]}
+            >
+              <Text style={[styles.switcherText, active && styles.switcherTextActive]}>
+                {draft.label ?? 'Default'}
+              </Text>
+              <Text style={[styles.switcherCount, active && { color: theme.colors.primaryMuted }]}>
+                {draft.items.length}
+              </Text>
+            </TouchableOpacity>
+          );
+        }}
+      />
+      <TouchableOpacity onPress={onNew} style={styles.switcherNewBtn} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+        <Ionicons name="add-circle-outline" size={22} color={theme.colors.primary} />
+      </TouchableOpacity>
+    </View>
+  );
+}
+
+// ─── Progress Bar ─────────────────────────────────────────────────────────────
+function ProgressBar({ percent }: { percent: number }) {
+  const { styles } = useStyles(stylesheet);
+  return (
+    <View style={styles.progressTrack}>
+      <View style={[styles.progressFill, { width: `${percent}%` as `${number}%` }]} />
+    </View>
+  );
+}
+
+// ─── Item Row ─────────────────────────────────────────────────────────────────
+// Tap checkbox      → toggle delivery verification (checked)
+// Long press row    → toggle excluded (struck off this month, kept for next)
+// Note              → shown on second line as a caption below the item name
+
+function ItemRow({
+  item, orderId, onEdit,
+}: {
+  item: Item; orderId: string; onEdit: () => void;
+}) {
+  const { styles, theme } = useStyles(stylesheet);
+  const meta = CATEGORY_META[item.category];
+
+  const deltaDir =
+    item.lastQuantity != null && item.lastQuantity !== item.quantity
+      ? item.quantity > item.lastQuantity ? 'up' : 'down'
+      : null;
+
+  const handleToggleCheck = useCallback(async () => {
+    Haptics.selectionAsync();
+    await orderRepository.toggleItem(item.id, item.checked);
+  }, [item.id, item.checked]);
+
+  const handleToggleExcluded = useCallback(async () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    await orderRepository.toggleItemExcluded(item.id, item.excluded);
+  }, [item.id, item.excluded]);
+
+  const handleDelete = useCallback(() => {
+    Alert.alert('Remove item', `Remove "${item.name}"?`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Remove', style: 'destructive',
+        onPress: () => orderRepository.deleteItem(orderId, item.id),
+      },
+    ]);
+  }, [item.id, item.name, orderId]);
+
+  return (
+    <TouchableOpacity
+      onLongPress={handleToggleExcluded}
+      delayLongPress={350}
+      activeOpacity={0.85}
+      style={[
+        styles.itemRow,
+        item.excluded && styles.itemRowExcluded,
+      ]}
+    >
+      {/* Delivery checkbox — tap only */}
+      <TouchableOpacity
+        onPress={handleToggleCheck}
+        style={[styles.checkbox, item.checked && styles.checkboxActive]}
+        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+      >
+        {item.checked && <Ionicons name="checkmark" size={14} color={theme.colors.textOnPrimary} />}
+      </TouchableOpacity>
+
+      {/* Category colour bar */}
+      <View style={[styles.colorBar, { backgroundColor: item.excluded ? theme.colors.borderStrong : meta.color }]} />
+
+      {/* Item info */}
+      <View style={styles.itemInfo}>
+        {/* Name row */}
+        <View style={styles.itemNameRow}>
+          <Text
+            style={[
+              styles.itemName,
+              item.excluded && styles.itemNameExcluded,
+              item.checked && styles.itemNameChecked,
+            ]}
+            numberOfLines={1}
+          >
+            {item.name}
+          </Text>
+          <Text style={styles.itemQty}>{formatQty(item.quantity)} {item.unit}</Text>
+          {deltaDir && (
+            <Ionicons
+              name={deltaDir === 'up' ? 'trending-up' : 'trending-down'}
+              size={13}
+              color={deltaDir === 'up' ? theme.colors.warning : theme.colors.success}
+              style={{ marginLeft: 2 }}
+            />
+          )}
+        </View>
+
+        {/* Note — second line, shown only when present */}
+        {item.note ? (
+          <Text style={[styles.itemNote, item.excluded && styles.itemNoteExcluded]} numberOfLines={2}>
+            {item.note}
+          </Text>
+        ) : null}
+      </View>
+
+      <CategoryPill category={item.category} />
+
+      <TouchableOpacity onPress={onEdit} style={styles.iconBtn} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+        <Ionicons name="pencil" size={15} color={theme.colors.textMuted} />
+      </TouchableOpacity>
+      <TouchableOpacity onPress={handleDelete} style={styles.iconBtn} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+        <Ionicons name="trash-outline" size={15} color={theme.colors.danger} />
+      </TouchableOpacity>
+    </TouchableOpacity>
+  );
+}
+
+// ─── Home Screen ──────────────────────────────────────────────────────────────
+export default function HomeScreen() {
+  const { styles, theme } = useStyles(stylesheet);
+  const insets = useSafeAreaInsets();
+  const settings = useSettings();
+  const month = getCurrentMonth();
+  const year = getCurrentYear();
+
+  const [activeDraftId, setActiveDraftId] = useState<string | null>(null);
+  const [showNewListModal, setShowNewListModal] = useState(false);
+  const [activeFilter, setActiveFilter] = useState<Category | 'All'>('All');
+  const [search, setSearch] = useState('');
+
+  // Live vendor query
+  const { data: allVendors = [] } = useLiveQuery(
+    db.select().from(vendors).orderBy(vendors.createdAt)
+  );
+  const vendor = allVendors.find((v) => v.id === settings.defaultVendorId) ?? allVendors[0];
+
+  // Live drafts query — ALL drafts for this vendor+month
+  const { data: drafts = [] } = useLiveQuery(
+    vendor
+      ? db.query.orders.findMany({
+          where: { vendorId: vendor.id, month, year, status: 'draft' },
+          with: { items: true },
+          orderBy: { createdAt: 'desc' },
+        })
+      : db.query.orders.findMany({
+          with: { items: true },
+          orderBy: { createdAt: 'desc' },
+        })
+  );
+
+  // Resolve the active draft — default to first in list when drafts load
+  const activeDraft = useMemo(() => {
+    if (drafts.length === 0) return null;
+    if (activeDraftId) {
+      const found = drafts.find((d) => d.id === activeDraftId);
+      if (found) return found;
+    }
+    // fallback to first draft
+    return drafts[0];
+  }, [drafts, activeDraftId]);
+
+  const { total, checked, percent } = useMemo(
+    () => (activeDraft ? orderProgress(activeDraft) : { total: 0, checked: 0, percent: 0 }),
+    [activeDraft]
+  );
+
+  const filteredItems = useMemo(() => {
+    if (!activeDraft) return [];
+    return activeDraft.items.filter((item) => {
+      const matchCat = activeFilter === 'All' || item.category === activeFilter;
+      const matchSearch = search.trim() === '' || item.name.toLowerCase().includes(search.toLowerCase());
+      return matchCat && matchSearch;
+    });
+  }, [activeDraft, activeFilter, search]);
+
+  // ── Handlers ────────────────────────────────────────────────────────────────
+
+  const handleCreateNewList = async (label: string) => {
+    if (!vendor) return;
+    const newDraft = await orderRepository.createDraft(vendor.id, vendor.name, month, year, label);
+    setActiveDraftId(newDraft.id);
+    setShowNewListModal(false);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+  };
+
+  const handleAddItem = async () => {
+    if (!vendor) return;
+    let draft = activeDraft;
+    if (!draft) {
+      // No drafts yet — create first one without a label
+      draft = await orderRepository.createDraft(vendor.id, vendor.name, month, year);
+      setActiveDraftId(draft.id);
+    }
+    router.push({ pathname: '/(modals)/add-item', params: { orderId: draft.id } });
+  };
+
+  const handleCopyFromLastMonth = async () => {
+    if (!activeDraft || !vendor) return;
+
+    const lastMonthOrders = await orderRepository.findLastMonthOrders(vendor.id, month, year);
+
+    if (lastMonthOrders.length === 0) {
+      Alert.alert('No previous order', "There's no order from last month to copy.");
+      return;
+    }
+
+    // If only one last-month order exists, copy it directly
+    if (lastMonthOrders.length === 1) {
+      const result = await orderRepository.copyItemsFromOrder(lastMonthOrders[0].id, activeDraft.id);
+      if (result) {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        Alert.alert('Copied!', `${result.items.length} items copied from last month.`);
+      }
+      return;
+    }
+
+    // Multiple last-month orders — let user pick which one to copy from
+    Alert.alert(
+      'Copy from last month',
+      'Which list do you want to copy from?',
+      [
+        ...lastMonthOrders.map((o) => ({
+          text: o.label ?? 'Default list',
+          onPress: async () => {
+            const result = await orderRepository.copyItemsFromOrder(o.id, activeDraft.id);
+            if (result) {
+              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+              Alert.alert('Copied!', `${result.items.length} items copied.`);
+            }
+          },
+        })),
+        { text: 'Cancel', style: 'cancel' },
+      ]
+    );
+  };
+
+  const handleSend = async () => {
+    if (!activeDraft || !vendor) return;
+    const msg = formatOrderMessage(activeDraft, vendor);
+    const sent = await sendWhatsApp(vendor.phone, msg);
+    if (sent) {
+      Alert.alert(
+        'Did you send it?',
+        'Mark as sent only if you actually tapped Send in WhatsApp.',
+        [
+          { text: 'Not yet', style: 'cancel' },
+          {
+            text: 'Yes, mark as sent',
+            onPress: async () => {
+              await orderRepository.updateStatus(activeDraft.id, 'sent', { sentAt: Date.now() });
+              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+            },
+          },
+        ]
+      );
+    } else {
+      Alert.alert('WhatsApp not found', 'Make sure WhatsApp is installed.');
+    }
+  };
+
+  // ── Render ──────────────────────────────────────────────────────────────────
+
+  if (allVendors.length === 0) {
+    return (
+      <View style={[styles.screen, { paddingTop: insets.top }]}>
+        <View style={styles.header}>
+          <Text style={styles.headerTitle}>KiranaList</Text>
+        </View>
+        <EmptyState
+          title="Add your first store"
+          description="Go to the Stores tab to add your general store, then come back to build your monthly list."
+        >
+          <Button label="Go to Stores" onPress={() => router.push('/(tabs)/stores')} style={{ marginTop: 16 }} />
+        </EmptyState>
+      </View>
+    );
+  }
+
+  return (
+    <View style={[styles.screen, { paddingTop: insets.top }]}>
+      {/* Header */}
+      <View style={styles.header}>
+        <View>
+          <Text style={styles.headerEyebrow}>{vendor?.name}</Text>
+          <Text style={styles.headerTitle}>{monthLabel(month, year)}</Text>
+        </View>
+        {activeDraft && <StatusBadge status={activeDraft.status} />}
+      </View>
+
+      {/* Draft switcher — only shown when 2+ drafts exist */}
+      {drafts.length > 1 && activeDraft && (
+        <DraftSwitcher
+          drafts={drafts}
+          activeDraftId={activeDraft.id}
+          onSelect={setActiveDraftId}
+          onNew={() => setShowNewListModal(true)}
+        />
+      )}
+
+      {/* Active draft label — shown when a label exists */}
+      {activeDraft?.label && drafts.length === 1 && (
+        <View style={styles.labelRow}>
+          <Ionicons name="home-outline" size={13} color={theme.colors.textMuted} />
+          <Text style={styles.labelText}>{activeDraft.label}</Text>
+        </View>
+      )}
+
+      {/* Progress */}
+      {activeDraft && total > 0 && (
+        <View style={styles.progressSection}>
+          <ProgressBar percent={percent} />
+          <Text style={styles.progressLabel}>{checked}/{total} items verified</Text>
+        </View>
+      )}
+
+      {/* Actions */}
+      <View style={styles.actionRow}>
+        <Button
+          label="Add item"
+          onPress={handleAddItem}
+          size="sm"
+          icon={<Ionicons name="add" size={16} color={theme.colors.textOnPrimary} />}
+          style={{ flex: 1 }}
+        />
+        <Button
+          label="Last month"
+          onPress={handleCopyFromLastMonth}
+          variant="secondary"
+          size="sm"
+          disabled={!activeDraft}
+          icon={<Ionicons name="copy-outline" size={15} color={theme.colors.textSecondary} />}
+          style={{ flex: 1 }}
+        />
+        <Button
+          label="Send"
+          onPress={handleSend}
+          variant={activeDraft?.status === 'sent' ? 'secondary' : 'primary'}
+          size="sm"
+          disabled={!activeDraft || activeDraft.items.length === 0}
+          icon={<Ionicons name="logo-whatsapp" size={15} color={activeDraft?.status === 'sent' ? theme.colors.textSecondary : theme.colors.textOnPrimary} />}
+          style={{ flex: 1 }}
+        />
+      </View>
+
+      {/* New list button — shown when no drafts exist yet */}
+      {drafts.length === 0 && (
+        <TouchableOpacity onPress={() => setShowNewListModal(true)} style={styles.newListBtn}>
+          <Ionicons name="add-circle-outline" size={18} color={theme.colors.primary} />
+          <Text style={styles.newListText}>Create new list for this month</Text>
+        </TouchableOpacity>
+      )}
+
+      {/* Search */}
+      {activeDraft && (
+        <View style={styles.searchRow}>
+          <Ionicons name="search" size={16} color={theme.colors.textFaint} style={{ marginLeft: 12 }} />
+          <TextInput
+            style={styles.searchInput}
+            placeholder="Search items..."
+            placeholderTextColor={theme.colors.textFaint}
+            value={search}
+            onChangeText={setSearch}
+          />
+          {search !== '' && (
+            <TouchableOpacity onPress={() => setSearch('')} style={{ paddingRight: 12 }}>
+              <Ionicons name="close-circle" size={16} color={theme.colors.textFaint} />
+            </TouchableOpacity>
+          )}
+        </View>
+      )}
+
+      {/* Category filter */}
+      {activeDraft && (
+        <FlashList
+          data={['All', ...CATEGORIES] as (Category | 'All')[]}
+          horizontal
+          estimatedItemSize={80}
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 8 }}
+          keyExtractor={(item) => item}
+          renderItem={({ item: cat }) => {
+            const active = activeFilter === cat;
+            const meta = cat !== 'All' ? CATEGORY_META[cat as Category] : null;
+            return (
+              <TouchableOpacity
+                onPress={() => setActiveFilter(cat as Category | 'All')}
+                style={[
+                  styles.filterChip,
+                  active && { backgroundColor: meta?.bg ?? theme.colors.primaryLight, borderColor: meta?.color ?? theme.colors.primary },
+                ]}
+              >
+                <Text style={[
+                  styles.filterChipText,
+                  active && { color: meta?.color ?? theme.colors.primary, fontWeight: '600' },
+                ]}>
+                  {cat}
+                </Text>
+              </TouchableOpacity>
+            );
+          }}
+        />
+      )}
+
+      {/* Items */}
+      {!activeDraft || activeDraft.items.length === 0 ? (
+        <EmptyState
+          title={drafts.length === 0 ? 'No list yet' : search ? 'No results' : 'No items yet'}
+          description={
+            drafts.length === 0
+              ? 'Create a new list above or tap "Add item" to get started.'
+              : search
+              ? 'Try a different search term.'
+              : 'Tap "Add item" to start building this list, or copy from last month.'
+          }
+        />
+      ) : (
+        <FlashList
+          data={filteredItems}
+          estimatedItemSize={68}
+          keyExtractor={(item) => item.id}
+          contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 80 }}
+          ItemSeparatorComponent={() => <View style={{ height: 8 }} />}
+          renderItem={({ item }) => (
+            <ItemRow
+              item={item}
+              orderId={activeDraft.id}
+              onEdit={() => router.push({
+                pathname: '/(modals)/add-item',
+                params: { orderId: activeDraft.id, itemId: item.id },
+              })}
+            />
+          )}
+        />
+      )}
+
+      {/* New list modal */}
+      <NewListModal
+        visible={showNewListModal}
+        onConfirm={handleCreateNewList}
+        onCancel={() => setShowNewListModal(false)}
+      />
+    </View>
+  );
+}
+
+// ─── Styles ───────────────────────────────────────────────────────────────────
+const stylesheet = StyleSheet.create((theme) => ({
+  screen: { flex: 1, backgroundColor: theme.colors.bg },
+
+  header: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    paddingHorizontal: theme.spacing.base,
+    paddingTop: theme.spacing.md,
+    paddingBottom: theme.spacing.sm,
+  },
+  headerEyebrow: {
+    fontSize: theme.fontSize.xs,
+    color: theme.colors.textSecondary,
+    fontWeight: theme.fontWeight.medium,
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
+  },
+  headerTitle: {
+    fontSize: theme.fontSize['2xl'],
+    fontWeight: theme.fontWeight.bold,
+    color: theme.colors.textPrimary,
+    marginTop: 2,
+  },
+
+  // Draft switcher
+  switcherRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: theme.spacing.sm,
+  },
+  switcherPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.xs,
+    borderRadius: theme.radius.full,
+    borderWidth: 1.5,
+    borderColor: theme.colors.border,
+    backgroundColor: theme.colors.surface,
+    marginRight: theme.spacing.xs,
+  },
+  switcherPillActive: {
+    borderColor: theme.colors.primary,
+    backgroundColor: theme.colors.primaryLight,
+  },
+  switcherText: {
+    fontSize: theme.fontSize.sm,
+    fontWeight: theme.fontWeight.medium,
+    color: theme.colors.textSecondary,
+  },
+  switcherTextActive: {
+    color: theme.colors.primary,
+    fontWeight: theme.fontWeight.semibold,
+  },
+  switcherCount: {
+    fontSize: theme.fontSize.xs,
+    color: theme.colors.textFaint,
+    fontWeight: theme.fontWeight.medium,
+  },
+  switcherNewBtn: {
+    paddingHorizontal: theme.spacing.md,
+  },
+
+  // Label row (single draft with label)
+  labelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: theme.spacing.base,
+    marginBottom: theme.spacing.sm,
+  },
+  labelText: {
+    fontSize: theme.fontSize.sm,
+    color: theme.colors.textMuted,
+    fontWeight: theme.fontWeight.medium,
+  },
+
+  // Progress
+  progressSection: {
+    paddingHorizontal: theme.spacing.base,
+    marginBottom: theme.spacing.sm,
+  },
+  progressTrack: {
+    height: 5,
+    borderRadius: theme.radius.full,
+    backgroundColor: theme.colors.border,
+    overflow: 'hidden',
+  },
+  progressFill: {
+    height: '100%',
+    backgroundColor: theme.colors.primary,
+    borderRadius: theme.radius.full,
+  },
+  progressLabel: {
+    fontSize: theme.fontSize.xs,
+    color: theme.colors.textMuted,
+    marginTop: 4,
+    textAlign: 'right',
+  },
+
+  // Actions
+  actionRow: {
+    flexDirection: 'row',
+    gap: theme.spacing.sm,
+    paddingHorizontal: theme.spacing.base,
+    marginBottom: theme.spacing.sm,
+  },
+
+  // New list button (empty state prompt)
+  newListBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.sm,
+    paddingHorizontal: theme.spacing.base,
+    paddingVertical: theme.spacing.sm,
+    marginHorizontal: theme.spacing.base,
+    marginBottom: theme.spacing.sm,
+    borderRadius: theme.radius.lg,
+    borderWidth: 1.5,
+    borderColor: theme.colors.primary,
+    borderStyle: 'dashed',
+  },
+  newListText: {
+    fontSize: theme.fontSize.sm,
+    color: theme.colors.primary,
+    fontWeight: theme.fontWeight.medium,
+  },
+
+  // Search
+  searchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: theme.colors.surface,
+    borderRadius: theme.radius.lg,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    marginHorizontal: theme.spacing.base,
+    marginBottom: theme.spacing.sm,
+    height: 40,
+    gap: theme.spacing.sm,
+    ...theme.shadow.sm,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: theme.fontSize.base,
+    color: theme.colors.textPrimary,
+    height: '100%',
+  },
+
+  // Filter chips
+  filterChip: {
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.xs,
+    borderRadius: theme.radius.full,
+    borderWidth: 1.5,
+    borderColor: theme.colors.border,
+    backgroundColor: theme.colors.surface,
+    marginRight: theme.spacing.xs,
+  },
+  filterChipText: {
+    fontSize: theme.fontSize.sm,
+    color: theme.colors.textSecondary,
+    fontWeight: theme.fontWeight.medium,
+  },
+
+  // Item rows
+  itemRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: theme.colors.surface,
+    borderRadius: theme.radius.lg,
+    padding: theme.spacing.md,
+    gap: theme.spacing.sm,
+    ...theme.shadow.sm,
+  },
+  itemRowChecked: { opacity: 0.45 },
+  itemRowExcluded: {
+    opacity: 0.5,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    borderStyle: 'dashed',
+  },
+  checkbox: {
+    width: 22,
+    height: 22,
+    borderRadius: theme.radius.sm,
+    borderWidth: 2,
+    borderColor: theme.colors.borderStrong,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkboxActive: {
+    backgroundColor: theme.colors.primary,
+    borderColor: theme.colors.primary,
+  },
+  colorBar: { width: 3, height: 36, borderRadius: 2 },
+  itemInfo: { flex: 1, gap: 3 },
+  itemNameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  itemName: {
+    flex: 1,
+    fontSize: theme.fontSize.base,
+    fontWeight: theme.fontWeight.medium,
+    color: theme.colors.textPrimary,
+  },
+  itemNameExcluded: {
+    textDecorationLine: 'line-through',
+    color: theme.colors.textFaint,
+  },
+  itemNameChecked: {
+    textDecorationLine: 'line-through',
+    color: theme.colors.textFaint,
+  },
+  itemQty: {
+    fontSize: theme.fontSize.sm,
+    color: theme.colors.textSecondary,
+    fontWeight: theme.fontWeight.medium,
+  },
+  // Note shown as a second-line caption below the item name
+  itemNote: {
+    fontSize: theme.fontSize.xs,
+    color: theme.colors.textMuted,
+    fontStyle: 'italic',
+    lineHeight: 16,
+  },
+  itemNoteExcluded: {
+    color: theme.colors.textFaint,
+  },
+  iconBtn: { padding: 4 },
+
+  // New list modal
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.75)',
+    justifyContent: 'center',
+    paddingHorizontal: theme.spacing.xl,
+  },
+  modalCard: {
+    backgroundColor: theme.colors.surface,
+    borderRadius: theme.radius.xl,
+    padding: theme.spacing.xl,
+    gap: theme.spacing.md,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+  },
+  modalTitle: {
+    fontSize: theme.fontSize.xl,
+    fontWeight: theme.fontWeight.bold,
+    color: theme.colors.textPrimary,
+  },
+  modalDesc: {
+    fontSize: theme.fontSize.sm,
+    color: theme.colors.textSecondary,
+    lineHeight: 20,
+  },
+  modalInput: {
+    height: 48,
+    borderRadius: theme.radius.md,
+    borderWidth: 1.5,
+    borderColor: theme.colors.primary,
+    backgroundColor: theme.colors.surfaceSecondary,
+    paddingHorizontal: theme.spacing.md,
+    fontSize: theme.fontSize.base,
+    color: theme.colors.textPrimary,
+  },
+  modalActions: {
+    flexDirection: 'row',
+    gap: theme.spacing.sm,
+    marginTop: theme.spacing.xs,
+  },
+}));

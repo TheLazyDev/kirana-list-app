@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <!-- Background -->
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#0D1F1A"/>
+      <stop offset="100%" style="stop-color:#091510"/>
+    </linearGradient>
+
+    <!-- Bag gradient — emerald -->
+    <linearGradient id="bagGrad" x1="15%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" style="stop-color:#4ADE80"/>
+      <stop offset="60%" style="stop-color:#34D399"/>
+      <stop offset="100%" style="stop-color:#059669"/>
+    </linearGradient>
+
+    <!-- Handle -->
+    <linearGradient id="handleGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#6EE7B7"/>
+      <stop offset="100%" style="stop-color:#34D399"/>
+    </linearGradient>
+
+    <!-- Subtle highlight on bag top -->
+    <linearGradient id="highlightGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#FFFFFF;stop-opacity:0.12"/>
+      <stop offset="100%" style="stop-color:#FFFFFF;stop-opacity:0"/>
+    </linearGradient>
+
+    <filter id="shadow" x="-15%" y="-10%" width="130%" height="140%">
+      <feDropShadow dx="0" dy="12" stdDeviation="24" flood-color="#000" flood-opacity="0.5"/>
+    </filter>
+
+    <filter id="handleShadow" x="-20%" y="-20%" width="140%" height="160%">
+      <feDropShadow dx="0" dy="4" stdDeviation="8" flood-color="#000" flood-opacity="0.3"/>
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1024" height="1024" fill="url(#bgGrad)"/>
+
+  <!-- Radial glow behind bag -->
+  <radialGradient id="glowGrad" cx="50%" cy="52%" r="42%">
+    <stop offset="0%" style="stop-color:#34D399;stop-opacity:0.08"/>
+    <stop offset="100%" style="stop-color:#34D399;stop-opacity:0"/>
+  </radialGradient>
+  <rect width="1024" height="1024" fill="url(#glowGrad)"/>
+
+  <!-- ── Handle ── -->
+  <!-- Outer handle (visible stroke) -->
+  <path
+    d="M 376 400 C 376 285 440 228 512 228 C 584 228 648 285 648 400"
+    fill="none"
+    stroke="url(#handleGrad)"
+    stroke-width="58"
+    stroke-linecap="round"
+    filter="url(#handleShadow)"
+  />
+  <!-- Inner cutout -->
+  <path
+    d="M 404 400 C 404 308 450 270 512 270 C 574 270 620 308 620 400"
+    fill="none"
+    stroke="#0D1F1A"
+    stroke-width="24"
+    stroke-linecap="round"
+  />
+
+  <!-- ── Bag body ── -->
+  <path
+    d="M 284 418
+       C 276 418 270 424 268 432
+       L 222 748
+       C 218 772 236 792 260 792
+       L 764 792
+       C 788 792 806 772 802 748
+       L 756 432
+       C 754 424 748 418 740 418
+       Z"
+    fill="url(#bagGrad)"
+    filter="url(#shadow)"
+  />
+
+  <!-- Highlight overlay on bag (top portion) -->
+  <path
+    d="M 284 418
+       C 276 418 270 424 268 432
+       L 248 570
+       L 776 570
+       L 756 432
+       C 754 424 748 418 740 418
+       Z"
+    fill="url(#highlightGrad)"
+  />
+
+  <!-- Top fold line -->
+  <rect x="284" y="468" width="456" height="4" rx="2" fill="#059669" opacity="0.5"/>
+
+  <!-- ── Wheat / grain mark inside bag ── -->
+  <!-- Main stalk -->
+  <line x1="512" y1="700" x2="512" y2="530" stroke="#065F46" stroke-width="9" stroke-linecap="round"/>
+
+  <!-- Left branch stalks -->
+  <line x1="512" y1="660" x2="458" y2="620" stroke="#065F46" stroke-width="7" stroke-linecap="round"/>
+  <line x1="512" y1="620" x2="466" y2="585" stroke="#065F46" stroke-width="6" stroke-linecap="round"/>
+  <line x1="512" y1="582" x2="472" y2="553" stroke="#065F46" stroke-width="5" stroke-linecap="round"/>
+
+  <!-- Right branch stalks -->
+  <line x1="512" y1="660" x2="566" y2="620" stroke="#065F46" stroke-width="7" stroke-linecap="round"/>
+  <line x1="512" y1="620" x2="558" y2="585" stroke="#065F46" stroke-width="6" stroke-linecap="round"/>
+  <line x1="512" y1="582" x2="552" y2="553" stroke="#065F46" stroke-width="5" stroke-linecap="round"/>
+
+  <!-- Left grain kernels -->
+  <ellipse cx="446" cy="614" rx="20" ry="13" fill="#065F46" transform="rotate(-38 446 614)"/>
+  <ellipse cx="454" cy="578" rx="18" ry="11" fill="#065F46" transform="rotate(-42 454 578)"/>
+  <ellipse cx="462" cy="546" rx="15" ry="10" fill="#065F46" transform="rotate(-40 462 546)"/>
+
+  <!-- Right grain kernels -->
+  <ellipse cx="578" cy="614" rx="20" ry="13" fill="#065F46" transform="rotate(38 578 614)"/>
+  <ellipse cx="570" cy="578" rx="18" ry="11" fill="#065F46" transform="rotate(42 570 578)"/>
+  <ellipse cx="562" cy="546" rx="15" ry="10" fill="#065F46" transform="rotate(40 562 546)"/>
+
+  <!-- Top kernel -->
+  <ellipse cx="512" cy="527" rx="16" ry="12" fill="#065F46"/>
+
+</svg>

@@ -1,0 +1,98 @@
+import { Tabs } from 'expo-router';
+import { View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { StyleSheet, useStyles } from 'react-native-unistyles';
+
+type IconName = React.ComponentProps<typeof Ionicons>['name'];
+
+function TabIcon({ name, focused }: { name: IconName; focused: boolean }) {
+  const { styles } = useStyles(stylesheet);
+  return (
+    <View style={[styles.iconWrap, focused && styles.iconWrapActive]}>
+      <Ionicons
+        name={name}
+        size={22}
+        color={focused ? styles.activeColor.color : styles.inactiveColor.color}
+      />
+    </View>
+  );
+}
+
+export default function TabLayout() {
+  const { theme } = useStyles(stylesheet);
+  return (
+    <Tabs
+      screenOptions={{
+        headerShown: false,
+        tabBarStyle: {
+          backgroundColor: theme.colors.tabBg,
+          borderTopWidth: 0.5,
+          borderTopColor: theme.colors.border,
+          height: 62,
+          paddingBottom: 8,
+          paddingTop: 8,
+        },
+        tabBarLabelStyle: {
+          fontSize: 11,
+          fontWeight: '500',
+          marginTop: 2,
+        },
+        tabBarActiveTintColor: theme.colors.tabActive,
+        tabBarInactiveTintColor: theme.colors.tabInactive,
+      }}
+    >
+      <Tabs.Screen
+        name="index"
+        options={{
+          title: 'Home',
+          tabBarIcon: ({ focused }) => (
+            <TabIcon name={focused ? 'home' : 'home-outline'} focused={focused} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="history"
+        options={{
+          title: 'History',
+          tabBarIcon: ({ focused }) => (
+            <TabIcon name={focused ? 'time' : 'time-outline'} focused={focused} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="stores"
+        options={{
+          title: 'Stores',
+          tabBarIcon: ({ focused }) => (
+            <TabIcon name={focused ? 'storefront' : 'storefront-outline'} focused={focused} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="settings"
+        options={{
+          title: 'Settings',
+          tabBarIcon: ({ focused }) => (
+            <TabIcon name={focused ? 'settings' : 'settings-outline'} focused={focused} />
+          ),
+        }}
+      />
+    </Tabs>
+  );
+}
+
+const stylesheet = StyleSheet.create((theme) => ({
+  iconWrap: {
+    width: 40,
+    height: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 16,
+  },
+  iconWrapActive: {
+    backgroundColor: theme.colors.primaryLight,
+  },
+  // Utility "styles" used only for color values — not applied to views
+  activeColor:   { color: theme.colors.tabActive },
+  inactiveColor: { color: theme.colors.tabInactive },
+}));
