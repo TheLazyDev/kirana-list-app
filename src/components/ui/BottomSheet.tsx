@@ -42,8 +42,7 @@ export function BottomSheet({
 
   useEffect(() => {
     if (visible) open();
-    else close();
-  }, [visible, open, close]);
+  }, [visible, open]);
 
   const animatedSheet = useAnimatedStyle(() => ({
     transform: [{ translateY: translateY.value }],
