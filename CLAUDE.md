@@ -65,3 +65,9 @@ Zustand (`src/store/index.ts`) manages **settings only** — a small flat object
 ### Path aliases
 
 `@/` resolves to `src/` (configured in `tsconfig.json`). Use this for all internal imports.
+
+
+
+### File search
+
+For any file search or grep in the current git-indexed directory, use fff tools.
