@@ -5,9 +5,10 @@ import {
 } from 'react-native';
 import Animated, {
   useSharedValue, useAnimatedStyle,
-  withSpring, withTiming, scheduleOnRN,
+  withSpring, withTiming,
 } from 'react-native-reanimated';
-import { StyleSheet, useStyles } from 'react-native-unistyles';
+import { scheduleOnRN } from 'react-native-worklets';
+import { StyleSheet } from 'react-native-unistyles';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 interface BottomSheetProps {
@@ -23,7 +24,6 @@ export function BottomSheet({
   children,
   snapTo = '75%',
 }: BottomSheetProps) {
-  const { styles } = useStyles(stylesheet);
   const insets = useSafeAreaInsets();
   const translateY = useSharedValue(600);
   const opacity = useSharedValue(0);
@@ -36,7 +36,7 @@ export function BottomSheet({
   const close = useCallback(() => {
     opacity.value = withTiming(0, { duration: 180 });
     translateY.value = withTiming(600, { duration: 220 }, () => {
-      scheduleOnRN(onClose)();
+      scheduleOnRN(onClose);
     });
   }, [opacity, translateY, onClose]);
 
@@ -71,18 +71,18 @@ export function BottomSheet({
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={{ flex: 1, justifyContent: 'flex-end' }}
       >
-        <Animated.View style={[styles.overlay, animatedOverlay]}>
+        <Animated.View style={[stylesheet.overlay, animatedOverlay]}>
           <TouchableOpacity style={{ flex: 1 }} onPress={close} />
         </Animated.View>
 
         <Animated.View
           style={[
-            styles.sheet,
+            stylesheet.sheet,
             { maxHeight: heightMap[snapTo], paddingBottom: insets.bottom + 16 },
             animatedSheet,
           ]}
         >
-          <View style={styles.handle} />
+          <View style={stylesheet.handle} />
           <ScrollView
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"

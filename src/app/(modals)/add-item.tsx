@@ -3,7 +3,7 @@ import { View, Text, TouchableOpacity, ScrollView, Alert } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@react-native-vector-icons/ionicons';
-import { StyleSheet, useStyles } from 'react-native-unistyles';
+import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import { eq } from 'drizzle-orm';
 import * as Haptics from 'expo-haptics';
@@ -17,7 +17,7 @@ import { Button } from '@/components/ui/Button';
 import { Field, UnitPicker, CategoryPicker } from '@/components/ui/FormFields';
 
 export default function AddItemScreen() {
-  const { styles, theme } = useStyles(stylesheet);
+  const { theme } = useUnistyles();
   const insets = useSafeAreaInsets();
   const settings = useSettings();
   const { orderId, itemId } = useLocalSearchParams<{ orderId?: string; itemId?: string }>();
@@ -114,10 +114,10 @@ export default function AddItemScreen() {
   };
 
   return (
-    <View style={[styles.screen, { paddingTop: insets.top + 16 }]}>
+    <View style={[stylesheet.screen, { paddingTop: insets.top + 16 }]}>
       {/* Header */}
-      <View style={styles.header}>
-        <Text style={styles.title}>{isEdit ? 'Edit item' : 'Add item'}</Text>
+      <View style={stylesheet.header}>
+        <Text style={stylesheet.title}>{isEdit ? 'Edit item' : 'Add item'}</Text>
         <TouchableOpacity
           onPress={() => router.back()}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
@@ -128,7 +128,7 @@ export default function AddItemScreen() {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 100 }]}
+        contentContainerStyle={[stylesheet.content, { paddingBottom: insets.bottom + 100 }]}
         keyboardShouldPersistTaps="handled"
       >
         <Field
@@ -166,7 +166,7 @@ export default function AddItemScreen() {
         />
       </ScrollView>
 
-      <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
+      <View style={[stylesheet.footer, { paddingBottom: insets.bottom + 16 }]}>
         <Button
           label={isEdit ? 'Save changes' : 'Add to list'}
           onPress={handleSave}

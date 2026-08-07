@@ -3,7 +3,7 @@ import {
   View, Text, TextInput as RNTextInput,
   TouchableOpacity, ScrollView, TextInputProps, ViewStyle,
 } from 'react-native';
-import { StyleSheet, useStyles } from 'react-native-unistyles';
+import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { Ionicons } from '@react-native-vector-icons/ionicons';
 import { CATEGORIES, CATEGORY_META, UNITS, type Category } from '@/theme';
 
@@ -16,23 +16,23 @@ interface FieldProps extends TextInputProps {
 
 export function Field({ label, error, containerStyle, ...props }: FieldProps) {
   const [focused, setFocused] = useState(false);
-  const { styles, theme } = useStyles(fieldStylesheet);
+  const { theme } = useUnistyles();
 
   return (
-    <View style={[styles.container, containerStyle]}>
-      <Text style={styles.label}>{label}</Text>
+    <View style={[fieldStylesheet.container, containerStyle]}>
+      <Text style={fieldStylesheet.label}>{label}</Text>
       <RNTextInput
         style={[
-          styles.input,
-          focused && styles.inputFocused,
-          error ? styles.inputError : null,
+          fieldStylesheet.input,
+          focused && fieldStylesheet.inputFocused,
+          error ? fieldStylesheet.inputError : null,
         ]}
         placeholderTextColor={theme.colors.textFaint}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         {...props}
       />
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? <Text style={fieldStylesheet.error}>{error}</Text> : null}
     </View>
   );
 }
@@ -82,7 +82,7 @@ export function UnitPicker({
   value: string;
   onChange: (unit: string) => void;
 }) {
-  const { styles, theme } = useStyles(unitStylesheet);
+  const { theme } = useUnistyles();
   const isCustom = !UNITS.includes(value);
   const [showCustom, setShowCustom] = useState(isCustom);
   const [customValue, setCustomValue] = useState(isCustom ? value : '');
@@ -103,21 +103,21 @@ export function UnitPicker({
   };
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.label}>Unit</Text>
+    <View style={unitStylesheet.container}>
+      <Text style={unitStylesheet.label}>Unit</Text>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.row}
+        contentContainerStyle={unitStylesheet.row}
         keyboardShouldPersistTaps="handled"
       >
         {UNITS.map((u) => (
           <TouchableOpacity
             key={u}
             onPress={() => handlePresetSelect(u)}
-            style={[styles.pill, !showCustom && value === u && styles.pillActive]}
+            style={[unitStylesheet.pill, !showCustom && value === u && unitStylesheet.pillActive]}
           >
-            <Text style={[styles.pillText, !showCustom && value === u && styles.pillTextActive]}>
+            <Text style={[unitStylesheet.pillText, !showCustom && value === u && unitStylesheet.pillTextActive]}>
               {u}
             </Text>
           </TouchableOpacity>
@@ -125,7 +125,7 @@ export function UnitPicker({
         {/* Custom pill — always shown at the end */}
         <TouchableOpacity
           onPress={handleCustomToggle}
-          style={[styles.pill, showCustom && styles.pillActive]}
+          style={[unitStylesheet.pill, showCustom && unitStylesheet.pillActive]}
         >
           <Ionicons
             name="pencil-outline"
@@ -133,7 +133,7 @@ export function UnitPicker({
             color={showCustom ? theme.colors.primary : theme.colors.textSecondary}
             style={{ marginRight: 4 }}
           />
-          <Text style={[styles.pillText, showCustom && styles.pillTextActive]}>
+          <Text style={[unitStylesheet.pillText, showCustom && unitStylesheet.pillTextActive]}>
             Custom
           </Text>
         </TouchableOpacity>
@@ -142,7 +142,7 @@ export function UnitPicker({
       {/* Custom unit text input — shown when Custom is active */}
       {showCustom && (
         <RNTextInput
-          style={[styles.customInput, customValue.trim() && styles.customInputFilled]}
+          style={[unitStylesheet.customInput, customValue.trim() && unitStylesheet.customInputFilled]}
           placeholder="e.g. lts, pcs, bundle, strip..."
           placeholderTextColor={theme.colors.textFaint}
           value={customValue}
@@ -213,11 +213,10 @@ export function CategoryPicker({
   value: Category;
   onChange: (cat: Category) => void;
 }) {
-  const { styles } = useStyles(catStylesheet);
   return (
-    <View style={styles.container}>
-      <Text style={styles.label}>Category</Text>
-      <View style={styles.grid}>
+    <View style={catStylesheet.container}>
+      <Text style={catStylesheet.label}>Category</Text>
+      <View style={catStylesheet.grid}>
         {CATEGORIES.map((cat) => {
           const meta = CATEGORY_META[cat];
           const active = value === cat;
@@ -226,14 +225,14 @@ export function CategoryPicker({
               key={cat}
               onPress={() => onChange(cat)}
               style={[
-                styles.card,
+                catStylesheet.card,
                 active && {
                   backgroundColor: meta.bg,
                   borderColor: meta.color,
                 },
               ]}
             >
-              <Text style={styles.cardLabel}>{meta.label}</Text>
+              <Text style={catStylesheet.cardLabel}>{meta.label}</Text>
             </TouchableOpacity>
           );
         })}

@@ -6,4 +6,4 @@ export * from './tokens';
 // Unistyles itself is imported from 'react-native-unistyles'.
 // This re-export is just for convenience when you need StyleSheet in a file
 // that already imports from @/theme — avoids a second import line.
-export { StyleSheet, useStyles, createStyleSheet } from 'react-native-unistyles';
+export { StyleSheet, useUnistyles } from 'react-native-unistyles';

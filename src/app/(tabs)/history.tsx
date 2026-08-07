@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { FlashList } from '@shopify/flash-list';
 import { Ionicons } from '@react-native-vector-icons/ionicons';
-import { StyleSheet, useStyles } from 'react-native-unistyles';
+import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import { desc } from 'drizzle-orm';
 import { db, orders, type Order } from '@/db';
@@ -12,7 +12,7 @@ import { MONTHS } from '@/theme';
 import { StatusBadge, EmptyState } from '@/components/ui/Badges';
 
 function OrderCard({ order }: { order: Order }) {
-  const { styles, theme } = useStyles(stylesheet);
+  const { theme } = useUnistyles();
   const dateLabel = `${MONTHS[order.month].slice(0, 3)} ${order.year}`;
   const sentDate = order.sentAt
     ? new Date(order.sentAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
@@ -26,32 +26,32 @@ function OrderCard({ order }: { order: Order }) {
 
   return (
     <TouchableOpacity
-      style={styles.card}
+      style={stylesheet.card}
       activeOpacity={0.7}
       onPress={() => router.push({ pathname: '/(modals)/order-detail', params: { orderId: order.id } })}
     >
-      <View style={[styles.cardAccent, { backgroundColor: accentColor }]} />
-      <View style={styles.cardContent}>
-        <View style={styles.cardTop}>
+      <View style={[stylesheet.cardAccent, { backgroundColor: accentColor }]} />
+      <View style={stylesheet.cardContent}>
+        <View style={stylesheet.cardTop}>
           <View>
-            <Text style={styles.cardMonth}>{dateLabel}</Text>
-            <Text style={styles.cardStore} numberOfLines={1}>
+            <Text style={stylesheet.cardMonth}>{dateLabel}</Text>
+            <Text style={stylesheet.cardStore} numberOfLines={1}>
               {order.vendorName}{order.label ? ` · ${order.label}` : ''}
             </Text>
           </View>
           <StatusBadge status={order.status} />
         </View>
-        <View style={styles.cardMeta}>
+        <View style={stylesheet.cardMeta}>
           {sentDate && (
-            <View style={styles.metaItem}>
+            <View style={stylesheet.metaItem}>
               <Ionicons name="send-outline" size={13} color={theme.colors.textMuted} />
-              <Text style={styles.metaText}>Sent {sentDate}</Text>
+              <Text style={stylesheet.metaText}>Sent {sentDate}</Text>
             </View>
           )}
           {order.deliveredAt && (
-            <View style={styles.metaItem}>
+            <View style={stylesheet.metaItem}>
               <Ionicons name="checkmark-done-outline" size={13} color={theme.colors.success} />
-              <Text style={[styles.metaText, { color: theme.colors.success }]}>
+              <Text style={[stylesheet.metaText, { color: theme.colors.success }]}>
                 Delivered {new Date(order.deliveredAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
               </Text>
             </View>
@@ -64,17 +64,16 @@ function OrderCard({ order }: { order: Order }) {
 }
 
 export default function HistoryScreen() {
-  const { styles } = useStyles(stylesheet);
   const insets = useSafeAreaInsets();
   const { data: allOrders = [] } = useLiveQuery(
     db.select().from(orders).orderBy(desc(orders.createdAt))
   );
 
   return (
-    <View style={[styles.screen, { paddingTop: insets.top }]}>
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>History</Text>
-        <Text style={styles.headerSub}>{allOrders.length} order{allOrders.length !== 1 ? 's' : ''}</Text>
+    <View style={[stylesheet.screen, { paddingTop: insets.top }]}>
+      <View style={stylesheet.header}>
+        <Text style={stylesheet.headerTitle}>History</Text>
+        <Text style={stylesheet.headerSub}>{allOrders.length} order{allOrders.length !== 1 ? 's' : ''}</Text>
       </View>
       {allOrders.length === 0 ? (
         <EmptyState
@@ -84,7 +83,6 @@ export default function HistoryScreen() {
       ) : (
         <FlashList
           data={allOrders}
-          estimatedItemSize={100}
           keyExtractor={(o) => o.id}
           contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 80 }}
           ItemSeparatorComponent={() => <View style={{ height: 8 }} />}

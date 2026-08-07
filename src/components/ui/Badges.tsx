@@ -1,15 +1,15 @@
 import React from 'react';
 import { View, Text } from 'react-native';
-import { StyleSheet, useStyles } from 'react-native-unistyles';
+import { StyleSheet } from 'react-native-unistyles';
 import { CATEGORY_META, type Category } from '@/theme';
 import type { OrderStatus } from '@/types';
 
 // ─── Category Pill ────────────────────────────────────────────────────────────
 export function CategoryPill({ category }: { category: Category }) {
-  const { styles } = useStyles(pillStylesheet, { category });
+  pillStylesheet.useVariants({ category });
   return (
-    <View style={styles.pill}>
-      <Text style={styles.text}>{CATEGORY_META[category].label}</Text>
+    <View style={pillStylesheet.pill}>
+      <Text style={pillStylesheet.text}>{CATEGORY_META[category].label}</Text>
     </View>
   );
 }
@@ -46,14 +46,14 @@ const pillStylesheet = StyleSheet.create((_theme) => ({
 
 // ─── Status Badge ─────────────────────────────────────────────────────────────
 export function StatusBadge({ status }: { status: OrderStatus }) {
-  const { styles } = useStyles(statusStylesheet, { status });
+  statusStylesheet.useVariants({ status });
   const labels: Record<OrderStatus, string> = {
     draft: 'Draft', sent: 'Sent', partial: 'Partial', delivered: 'Delivered',
   };
   return (
-    <View style={styles.pill}>
-      <View style={styles.dot} />
-      <Text style={styles.text}>{labels[status]}</Text>
+    <View style={statusStylesheet.pill}>
+      <View style={statusStylesheet.dot} />
+      <Text style={statusStylesheet.text}>{labels[status]}</Text>
     </View>
   );
 }
@@ -112,11 +112,10 @@ interface EmptyStateProps {
 }
 
 export function EmptyState({ title, description, children }: EmptyStateProps) {
-  const { styles } = useStyles(emptyStylesheet);
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>{title}</Text>
-      {description ? <Text style={styles.desc}>{description}</Text> : null}
+    <View style={emptyStylesheet.container}>
+      <Text style={emptyStylesheet.title}>{title}</Text>
+      {description ? <Text style={emptyStylesheet.desc}>{description}</Text> : null}
       {children}
     </View>
   );

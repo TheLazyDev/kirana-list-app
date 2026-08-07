@@ -3,7 +3,7 @@ import { View, Text, TouchableOpacity, Alert } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FlashList } from '@shopify/flash-list';
 import { Ionicons } from '@react-native-vector-icons/ionicons';
-import { StyleSheet, useStyles } from 'react-native-unistyles';
+import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import * as Haptics from 'expo-haptics';
 
@@ -27,35 +27,35 @@ function VendorCard({
   vendor: Vendor; isDefault: boolean;
   onSetDefault: () => void; onEdit: () => void; onDelete: () => void;
 }) {
-  const { styles, theme } = useStyles(stylesheet);
+  const { theme } = useUnistyles();
   const initials = vendor.name.split(' ').map((w) => w[0]).join('').toUpperCase().slice(0, 2);
   return (
-    <View style={[styles.card, isDefault && styles.cardDefault]}>
-      <View style={[styles.avatar, isDefault && styles.avatarDefault]}>
-        <Text style={[styles.avatarText, isDefault && styles.avatarTextDefault]}>{initials}</Text>
+    <View style={[stylesheet.card, isDefault && stylesheet.cardDefault]}>
+      <View style={[stylesheet.avatar, isDefault && stylesheet.avatarDefault]}>
+        <Text style={[stylesheet.avatarText, isDefault && stylesheet.avatarTextDefault]}>{initials}</Text>
       </View>
-      <View style={styles.cardInfo}>
-        <View style={styles.nameRow}>
-          <Text style={styles.cardName}>{vendor.name}</Text>
+      <View style={stylesheet.cardInfo}>
+        <View style={stylesheet.nameRow}>
+          <Text style={stylesheet.cardName}>{vendor.name}</Text>
           {isDefault && (
-            <View style={styles.defaultBadge}>
-              <Text style={styles.defaultBadgeText}>Default</Text>
+            <View style={stylesheet.defaultBadge}>
+              <Text style={stylesheet.defaultBadgeText}>Default</Text>
             </View>
           )}
         </View>
-        <Text style={styles.cardPhone}>{vendor.phone}</Text>
-        <Text style={styles.cardFormat}>{vendor.messageFormat} format</Text>
+        <Text style={stylesheet.cardPhone}>{vendor.phone}</Text>
+        <Text style={stylesheet.cardFormat}>{vendor.messageFormat} format</Text>
       </View>
-      <View style={styles.cardActions}>
+      <View style={stylesheet.cardActions}>
         {!isDefault && (
-          <TouchableOpacity onPress={onSetDefault} style={styles.iconBtn} hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}>
+          <TouchableOpacity onPress={onSetDefault} style={stylesheet.iconBtn} hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}>
             <Ionicons name="star-outline" size={18} color={theme.colors.warning} />
           </TouchableOpacity>
         )}
-        <TouchableOpacity onPress={onEdit} style={styles.iconBtn} hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}>
+        <TouchableOpacity onPress={onEdit} style={stylesheet.iconBtn} hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}>
           <Ionicons name="pencil-outline" size={18} color={theme.colors.textSecondary} />
         </TouchableOpacity>
-        <TouchableOpacity onPress={onDelete} style={styles.iconBtn} hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}>
+        <TouchableOpacity onPress={onDelete} style={stylesheet.iconBtn} hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}>
           <Ionicons name="trash-outline" size={18} color={theme.colors.danger} />
         </TouchableOpacity>
       </View>
@@ -68,7 +68,7 @@ function VendorSheet({
 }: {
   visible: boolean; editing?: Vendor; onClose: () => void;
 }) {
-  const { styles, theme } = useStyles(stylesheet);
+  const { theme } = useUnistyles();
   const { updateSettings } = useSettingsStore();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -109,7 +109,7 @@ function VendorSheet({
 
   return (
     <BottomSheet visible={visible} onClose={onClose} snapTo="75%">
-      <Text style={styles.sheetTitle}>{editing ? 'Edit store' : 'Add store'}</Text>
+      <Text style={stylesheet.sheetTitle}>{editing ? 'Edit store' : 'Add store'}</Text>
       <Field label="Store name" placeholder="e.g. Ramesh General Store" value={name}
         onChangeText={(t) => { setName(t); setErrors((e) => ({ ...e, name: undefined })); }}
         error={errors.name} autoCapitalize="words" autoFocus={!editing}
@@ -118,16 +118,16 @@ function VendorSheet({
         onChangeText={(t) => { setPhone(t); setErrors((e) => ({ ...e, phone: undefined })); }}
         error={errors.phone} keyboardType="phone-pad" maxLength={10}
       />
-      <Text style={styles.formatLabel}>Message format</Text>
-      <View style={styles.formatRow}>
+      <Text style={stylesheet.formatLabel}>Message format</Text>
+      <View style={stylesheet.formatRow}>
         {FORMAT_OPTIONS.map((f) => (
           <TouchableOpacity
             key={f.value}
             onPress={() => setFormat(f.value)}
-            style={[styles.formatCard, format === f.value && styles.formatCardActive]}
+            style={[stylesheet.formatCard, format === f.value && stylesheet.formatCardActive]}
           >
-            <Text style={[styles.formatName, format === f.value && { color: theme.colors.primary }]}>{f.label}</Text>
-            <Text style={styles.formatDesc}>{f.desc}</Text>
+            <Text style={[stylesheet.formatName, format === f.value && { color: theme.colors.primary }]}>{f.label}</Text>
+            <Text style={stylesheet.formatDesc}>{f.desc}</Text>
           </TouchableOpacity>
         ))}
       </View>
@@ -137,7 +137,6 @@ function VendorSheet({
 }
 
 export default function StoresScreen() {
-  const { styles } = useStyles(stylesheet);
   const insets = useSafeAreaInsets();
   const settings = useSettings();
   const { updateSettings } = useSettingsStore();
@@ -161,11 +160,11 @@ export default function StoresScreen() {
   };
 
   return (
-    <View style={[styles.screen, { paddingTop: insets.top }]}>
-      <View style={styles.header}>
+    <View style={[stylesheet.screen, { paddingTop: insets.top }]}>
+      <View style={stylesheet.header}>
         <View>
-          <Text style={styles.headerTitle}>Stores</Text>
-          <Text style={styles.headerSub}>{allVendors.length} store{allVendors.length !== 1 ? 's' : ''}</Text>
+          <Text style={stylesheet.headerTitle}>Stores</Text>
+          <Text style={stylesheet.headerSub}>{allVendors.length} store{allVendors.length !== 1 ? 's' : ''}</Text>
         </View>
         <Button label="Add store" size="sm" onPress={() => setSheet({ visible: true })}
           icon={<Ionicons name="add" size={16} color="#0A0F0D" />}
@@ -179,7 +178,6 @@ export default function StoresScreen() {
       ) : (
         <FlashList
           data={allVendors}
-          estimatedItemSize={100}
           keyExtractor={(v) => v.id}
           contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 80 }}
           ItemSeparatorComponent={() => <View style={{ height: 8 }} />}

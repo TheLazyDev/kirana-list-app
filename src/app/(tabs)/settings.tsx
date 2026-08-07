@@ -2,14 +2,13 @@ import React from 'react';
 import { View, Text, Switch, TouchableOpacity, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@react-native-vector-icons/ionicons';
-import { StyleSheet, useStyles } from 'react-native-unistyles';
+import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import { db, vendors } from '@/db';
 import { useSettings, useSettingsStore } from '@/store';
 
 function SectionTitle({ title }: { title: string }) {
-  const { styles } = useStyles(stylesheet);
-  return <Text style={styles.sectionTitle}>{title}</Text>;
+  return <Text style={stylesheet.sectionTitle}>{title}</Text>;
 }
 
 function SettingRow({
@@ -22,15 +21,15 @@ function SettingRow({
   onPress?: () => void;
   last?: boolean;
 }) {
-  const { styles, theme } = useStyles(stylesheet);
+  const { theme } = useUnistyles();
   const Inner = (
-    <View style={[styles.row, !last && styles.rowBorder]}>
-      <View style={styles.rowIcon}>
+    <View style={[stylesheet.row, !last && stylesheet.rowBorder]}>
+      <View style={stylesheet.rowIcon}>
         <Ionicons name={icon} size={18} color={theme.colors.primary} />
       </View>
-      <View style={styles.rowText}>
-        <Text style={styles.rowLabel}>{label}</Text>
-        {sub ? <Text style={styles.rowSub}>{sub}</Text> : null}
+      <View style={stylesheet.rowText}>
+        <Text style={stylesheet.rowLabel}>{label}</Text>
+        {sub ? <Text style={stylesheet.rowSub}>{sub}</Text> : null}
       </View>
       {right ?? (onPress ? <Ionicons name="chevron-forward" size={16} color={theme.colors.textFaint} /> : null)}
     </View>
@@ -40,7 +39,7 @@ function SettingRow({
 }
 
 export default function SettingsScreen() {
-  const { styles, theme } = useStyles(stylesheet);
+  const { theme } = useUnistyles();
   const insets = useSafeAreaInsets();
   const settings = useSettings();
   const { updateSettings } = useSettingsStore();
@@ -69,15 +68,15 @@ export default function SettingsScreen() {
 
   return (
     <ScrollView
-      style={[styles.screen, { paddingTop: insets.top }]}
+      style={[stylesheet.screen, { paddingTop: insets.top }]}
       contentContainerStyle={{ paddingBottom: insets.bottom + 80 }}
     >
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>Settings</Text>
+      <View style={stylesheet.header}>
+        <Text style={stylesheet.headerTitle}>Settings</Text>
       </View>
 
       <SectionTitle title="Monthly reminder" />
-      <View style={styles.card}>
+      <View style={stylesheet.card}>
         <SettingRow
           icon="notifications-outline"
           label="Enable reminder"
@@ -98,12 +97,12 @@ export default function SettingsScreen() {
               label="Remind on day"
               sub={`Day of the month (max ${maxDay})`}
               right={
-                <View style={styles.stepper}>
-                  <TouchableOpacity onPress={() => adjustDay(-1)} style={styles.stepBtn}>
+                <View style={stylesheet.stepper}>
+                  <TouchableOpacity onPress={() => adjustDay(-1)} style={stylesheet.stepBtn}>
                     <Ionicons name="remove" size={18} color={theme.colors.primary} />
                   </TouchableOpacity>
-                  <Text style={styles.stepValue}>{settings.reminderDay}</Text>
-                  <TouchableOpacity onPress={() => adjustDay(1)} style={styles.stepBtn}>
+                  <Text style={stylesheet.stepValue}>{settings.reminderDay}</Text>
+                  <TouchableOpacity onPress={() => adjustDay(1)} style={stylesheet.stepBtn}>
                     <Ionicons name="add" size={18} color={theme.colors.primary} />
                   </TouchableOpacity>
                 </View>
@@ -113,12 +112,12 @@ export default function SettingsScreen() {
               icon="time-outline"
               label="Reminder time"
               right={
-                <View style={styles.stepper}>
-                  <TouchableOpacity onPress={() => adjustHour(-1)} style={styles.stepBtn}>
+                <View style={stylesheet.stepper}>
+                  <TouchableOpacity onPress={() => adjustHour(-1)} style={stylesheet.stepBtn}>
                     <Ionicons name="remove" size={18} color={theme.colors.primary} />
                   </TouchableOpacity>
-                  <Text style={[styles.stepValue, { minWidth: 64 }]}>{hourLabel(settings.reminderHour)}</Text>
-                  <TouchableOpacity onPress={() => adjustHour(1)} style={styles.stepBtn}>
+                  <Text style={[stylesheet.stepValue, { minWidth: 64 }]}>{hourLabel(settings.reminderHour)}</Text>
+                  <TouchableOpacity onPress={() => adjustHour(1)} style={stylesheet.stepBtn}>
                     <Ionicons name="add" size={18} color={theme.colors.primary} />
                   </TouchableOpacity>
                 </View>
@@ -130,7 +129,7 @@ export default function SettingsScreen() {
       </View>
 
       <SectionTitle title="Default store" />
-      <View style={styles.card}>
+      <View style={stylesheet.card}>
         {allVendors.length === 0 ? (
           <SettingRow icon="storefront-outline" label="No stores added" sub="Add a store in the Stores tab" last />
         ) : (
@@ -152,10 +151,10 @@ export default function SettingsScreen() {
       </View>
 
       <SectionTitle title="Premium — coming soon" />
-      <View style={[styles.card, styles.premiumCard]}>
-        <View style={styles.premiumHeader}>
+      <View style={[stylesheet.card, stylesheet.premiumCard]}>
+        <View style={stylesheet.premiumHeader}>
           <Ionicons name="sparkles" size={20} color={theme.colors.accent} />
-          <Text style={styles.premiumTitle}>KiranaList Pro</Text>
+          <Text style={stylesheet.premiumTitle}>KiranaList Pro</Text>
         </View>
         {[
           'Smart quantity suggestions from your history',
@@ -166,15 +165,15 @@ export default function SettingsScreen() {
           'Google Drive backup',
           'WhatsApp delivery confirmation',
         ].map((feat, i) => (
-          <View key={i} style={styles.premiumRow}>
+          <View key={i} style={stylesheet.premiumRow}>
             <Ionicons name="checkmark-circle" size={16} color={theme.colors.accent} />
-            <Text style={styles.premiumFeat}>{feat}</Text>
+            <Text style={stylesheet.premiumFeat}>{feat}</Text>
           </View>
         ))}
       </View>
 
       <SectionTitle title="App" />
-      <View style={styles.card}>
+      <View style={stylesheet.card}>
         <SettingRow icon="information-circle-outline" label="Version" sub="1.0.0 — open source, MIT" last />
       </View>
     </ScrollView>

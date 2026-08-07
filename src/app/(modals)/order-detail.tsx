@@ -3,7 +3,7 @@ import { View, Text, TouchableOpacity, ScrollView, Alert } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@react-native-vector-icons/ionicons';
-import { StyleSheet, useStyles } from 'react-native-unistyles';
+import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import { eq } from 'drizzle-orm';
 import * as Haptics from 'expo-haptics';
@@ -16,7 +16,7 @@ import { Button } from '@/components/ui/Button';
 import { StatusBadge } from '@/components/ui/Badges';
 
 export default function OrderDetailScreen() {
-  const { styles, theme } = useStyles(stylesheet);
+  const { theme } = useUnistyles();
   const insets = useSafeAreaInsets();
   const { orderId } = useLocalSearchParams<{ orderId: string }>();
 
@@ -49,11 +49,11 @@ export default function OrderDetailScreen() {
 
   if (!order) {
     return (
-      <View style={[styles.screen, { paddingTop: insets.top }]}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+      <View style={[stylesheet.screen, { paddingTop: insets.top }]}>
+        <TouchableOpacity onPress={() => router.back()} style={stylesheet.backBtn}>
           <Ionicons name="arrow-back" size={22} color={theme.colors.textPrimary} />
         </TouchableOpacity>
-        <Text style={styles.notFound}>Order not found</Text>
+        <Text style={stylesheet.notFound}>Order not found</Text>
       </View>
     );
   }
@@ -89,39 +89,39 @@ export default function OrderDetailScreen() {
   };
 
   return (
-    <View style={[styles.screen, { paddingTop: insets.top }]}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+    <View style={[stylesheet.screen, { paddingTop: insets.top }]}>
+      <View style={stylesheet.header}>
+        <TouchableOpacity onPress={() => router.back()} style={stylesheet.backBtn} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
           <Ionicons name="arrow-back" size={22} color={theme.colors.textPrimary} />
         </TouchableOpacity>
-        <View style={styles.headerInfo}>
-          <Text style={styles.headerTitle}>
+        <View style={stylesheet.headerInfo}>
+          <Text style={stylesheet.headerTitle}>
             {MONTHS[order.month]} {order.year}
             {order.label ? ` · ${order.label}` : ''}
           </Text>
-          <Text style={styles.headerSub}>{order.vendorName}</Text>
+          <Text style={stylesheet.headerSub}>{order.vendorName}</Text>
         </View>
         <StatusBadge status={order.status} />
       </View>
 
       {total > 0 && (
-        <View style={styles.progressSection}>
-          <View style={styles.progressTrack}>
-            <View style={[styles.progressFill, { width: `${percent}%` as `${number}%` }]} />
+        <View style={stylesheet.progressSection}>
+          <View style={stylesheet.progressTrack}>
+            <View style={[stylesheet.progressFill, { width: `${percent}%` as `${number}%` }]} />
           </View>
-          <Text style={styles.progressLabel}>{checked}/{total} · {percent}% verified</Text>
+          <Text style={stylesheet.progressLabel}>{checked}/{total} · {percent}% verified</Text>
         </View>
       )}
 
-      <View style={styles.metaRow}>
-        <View style={styles.metaItem}>
+      <View style={stylesheet.metaRow}>
+        <View style={stylesheet.metaItem}>
           <Ionicons name="list" size={14} color={theme.colors.textMuted} />
-          <Text style={styles.metaText}>{total} items</Text>
+          <Text style={stylesheet.metaText}>{total} items</Text>
         </View>
         {order.sentAt && (
-          <View style={styles.metaItem}>
+          <View style={stylesheet.metaItem}>
             <Ionicons name="send-outline" size={14} color={theme.colors.textMuted} />
-            <Text style={styles.metaText}>
+            <Text style={stylesheet.metaText}>
               Sent {new Date(order.sentAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
             </Text>
           </View>
@@ -132,31 +132,31 @@ export default function OrderDetailScreen() {
         {Object.entries(grouped).map(([cat, catItems]) => {
           const meta = CATEGORY_META[cat as Category];
           return (
-            <View key={cat} style={styles.categorySection}>
-              <View style={styles.catHeader}>
-                <View style={[styles.catDot, { backgroundColor: meta.color }]} />
-                <Text style={[styles.catTitle, { color: meta.color }]}>{meta.label}</Text>
-                <Text style={styles.catCount}>{catItems.length}</Text>
+            <View key={cat} style={stylesheet.categorySection}>
+              <View style={stylesheet.catHeader}>
+                <View style={[stylesheet.catDot, { backgroundColor: meta.color }]} />
+                <Text style={[stylesheet.catTitle, { color: meta.color }]}>{meta.label}</Text>
+                <Text style={stylesheet.catCount}>{catItems.length}</Text>
               </View>
               {catItems.map((item) => (
-                <View key={item.id} style={[styles.itemRow, item.excluded && styles.itemRowExcluded]}>
-                  <View style={[styles.itemCheck, item.checked && styles.itemCheckActive]}>
+                <View key={item.id} style={[stylesheet.itemRow, item.excluded && stylesheet.itemRowExcluded]}>
+                  <View style={[stylesheet.itemCheck, item.checked && stylesheet.itemCheckActive]}>
                     {item.checked && <Ionicons name="checkmark" size={12} color={theme.colors.textOnPrimary} />}
                   </View>
-                  <View style={styles.itemInfo}>
-                    <View style={styles.itemNameRow}>
+                  <View style={stylesheet.itemInfo}>
+                    <View style={stylesheet.itemNameRow}>
                       <Text style={[
-                        styles.itemName,
-                        item.excluded && styles.itemExcluded,
-                        item.checked && styles.itemChecked,
+                        stylesheet.itemName,
+                        item.excluded && stylesheet.itemExcluded,
+                        item.checked && stylesheet.itemChecked,
                       ]}>
                         {item.name}
                       </Text>
-                      <Text style={styles.itemQty}>{formatQty(item.quantity)} {item.unit}</Text>
+                      <Text style={stylesheet.itemQty}>{formatQty(item.quantity)} {item.unit}</Text>
                     </View>
-                    {item.note ? <Text style={styles.itemNote}>{item.note}</Text> : null}
+                    {item.note ? <Text style={stylesheet.itemNote}>{item.note}</Text> : null}
                     {item.excluded ? (
-                      <Text style={styles.excludedLabel}>Not sending this month</Text>
+                      <Text style={stylesheet.excludedLabel}>Not sending this month</Text>
                     ) : null}
                   </View>
                 </View>
@@ -165,16 +165,16 @@ export default function OrderDetailScreen() {
           );
         })}
         {order.notes ? (
-          <View style={styles.notesCard}>
-            <Text style={styles.notesLabel}>Notes</Text>
-            <Text style={styles.notesText}>{order.notes}</Text>
+          <View style={stylesheet.notesCard}>
+            <Text style={stylesheet.notesLabel}>Notes</Text>
+            <Text style={stylesheet.notesText}>{order.notes}</Text>
           </View>
         ) : null}
       </ScrollView>
 
-      <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
+      <View style={[stylesheet.footer, { paddingBottom: insets.bottom + 16 }]}>
         {order.status !== 'delivered' && (
-          <View style={styles.footerRow}>
+          <View style={stylesheet.footerRow}>
             <Button label="Resend" onPress={handleResend} variant="secondary" size="sm"
               icon={<Ionicons name="logo-whatsapp" size={15} color={theme.colors.textSecondary} />}
               style={{ flex: 1 }}

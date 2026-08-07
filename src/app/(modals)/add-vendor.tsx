@@ -1,23 +1,29 @@
 import React, { useState } from 'react';
 import {
-  View, Text, StyleSheet, TouchableOpacity, ScrollView,
+  View, Text, TouchableOpacity, ScrollView,
 } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@react-native-vector-icons/ionicons';
+import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import * as Haptics from 'expo-haptics';
 
-import { Colors, FontSize, FontWeight, Spacing } from '@/theme';
-import { useStore } from '@/store';
+import { vendorRepository } from '@/db/repositories/vendor.repository';
+import { useSettingsStore } from '@/store';
 import { Button } from '@/components/ui/Button';
 import { Field } from '@/components/ui/FormFields';
-import type { Vendor } from '@/types';
+import { type MessageFormat } from '@/db';
 
-type MessageFormat = Vendor['messageFormat'];
+const FORMAT_OPTIONS: { value: MessageFormat; label: string; desc: string }[] = [
+  { value: 'grouped',  label: 'Grouped',  desc: 'Organised by category' },
+  { value: 'simple',   label: 'Simple',   desc: 'Plain bullet list' },
+  { value: 'numbered', label: 'Numbered', desc: 'Numbered list' },
+];
 
 export default function AddVendorScreen() {
+  const { theme } = useUnistyles();
   const insets = useSafeAreaInsets();
-  const { addVendor, updateSettings } = useStore();
+  const { updateSettings } = useSettingsStore();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [format, setFormat] = useState<MessageFormat>('grouped');
@@ -33,40 +39,31 @@ export default function AddVendorScreen() {
     return Object.keys(e).length === 0;
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!validate()) return;
-    // addVendor returns void; we'll set default after via selector
-    useStore.getState().addVendor({
+    const newVendor = await vendorRepository.create({
       name: name.trim(),
       phone: phone.trim(),
       messageFormat: format,
     });
-    // Set as default if first vendor
-    const vendors = useStore.getState().vendors;
-    if (vendors.length === 1) {
-      updateSettings({ defaultVendorId: vendors[0].id });
-    }
+    // Set as default if this is the first vendor
+    const all = await vendorRepository.findAll();
+    if (all.length === 1) updateSettings({ defaultVendorId: newVendor.id });
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     router.back();
   };
 
-  const formats: { value: MessageFormat; label: string; desc: string }[] = [
-    { value: 'grouped',  label: 'Grouped',  desc: 'Organised by category' },
-    { value: 'simple',   label: 'Simple',   desc: 'Plain bullet list' },
-    { value: 'numbered', label: 'Numbered', desc: 'Numbered list' },
-  ];
-
   return (
-    <View style={[styles.screen, { paddingTop: insets.top + Spacing.md }]}>
-      <View style={styles.header}>
-        <Text style={styles.title}>Add store</Text>
-        <TouchableOpacity onPress={() => router.back()}>
-          <Ionicons name="close" size={24} color={Colors.textSecondary} />
+    <View style={[stylesheet.screen, { paddingTop: insets.top + theme.spacing.md }]}>
+      <View style={stylesheet.header}>
+        <Text style={stylesheet.title}>Add store</Text>
+        <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+          <Ionicons name="close" size={24} color={theme.colors.textSecondary} />
         </TouchableOpacity>
       </View>
 
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 100 }]}
+        contentContainerStyle={[stylesheet.content, { paddingBottom: insets.bottom + 100 }]}
         keyboardShouldPersistTaps="handled"
       >
         <Field
@@ -88,73 +85,84 @@ export default function AddVendorScreen() {
           maxLength={10}
         />
 
-        <Text style={styles.formatLabel}>Message format</Text>
-        <View style={styles.formatGrid}>
-          {formats.map((f) => (
+        <Text style={stylesheet.formatLabel}>Message format</Text>
+        <View style={stylesheet.formatRow}>
+          {FORMAT_OPTIONS.map((f) => (
             <TouchableOpacity
               key={f.value}
               onPress={() => setFormat(f.value)}
-              style={[styles.formatCard, format === f.value && styles.formatCardActive]}
+              style={[stylesheet.formatCard, format === f.value && stylesheet.formatCardActive]}
             >
-              <Text style={[styles.formatName, format === f.value && { color: Colors.primary }]}>
+              <Text style={[stylesheet.formatName, format === f.value && { color: theme.colors.primary }]}>
                 {f.label}
               </Text>
-              <Text style={styles.formatDesc}>{f.desc}</Text>
+              <Text style={stylesheet.formatDesc}>{f.desc}</Text>
             </TouchableOpacity>
           ))}
         </View>
       </ScrollView>
 
-      <View style={[styles.footer, { paddingBottom: insets.bottom + Spacing.base }]}>
+      <View style={[stylesheet.footer, { paddingBottom: insets.bottom + theme.spacing.base }]}>
         <Button label="Add store" onPress={handleSave} fullWidth size="lg" />
       </View>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: Colors.surface },
+const stylesheet = StyleSheet.create((theme) => ({
+  screen: { flex: 1, backgroundColor: theme.colors.surface },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: Spacing.base,
-    paddingBottom: Spacing.base,
+    paddingHorizontal: theme.spacing.base,
+    paddingBottom: theme.spacing.base,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: Colors.border,
+    borderBottomColor: theme.colors.border,
   },
-  title: { fontSize: FontSize.xl, fontWeight: FontWeight.bold, color: Colors.textPrimary },
-  content: { padding: Spacing.base },
+  title: {
+    fontSize: theme.fontSize.xl,
+    fontWeight: theme.fontWeight.bold,
+    color: theme.colors.textPrimary,
+  },
+  content: { padding: theme.spacing.base },
   formatLabel: {
-    fontSize: FontSize.sm,
-    fontWeight: FontWeight.semibold,
-    color: Colors.textSecondary,
-    marginBottom: Spacing.sm,
+    fontSize: theme.fontSize.sm,
+    fontWeight: theme.fontWeight.semibold,
+    color: theme.colors.textSecondary,
+    marginBottom: theme.spacing.sm,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },
-  formatGrid: { flexDirection: 'row', gap: Spacing.sm },
+  formatRow: { flexDirection: 'row', gap: theme.spacing.sm },
   formatCard: {
     flex: 1,
-    padding: Spacing.sm,
-    borderRadius: 10,
+    padding: theme.spacing.sm,
+    borderRadius: theme.radius.md,
     borderWidth: 1.5,
-    borderColor: Colors.border,
-    backgroundColor: Colors.surfaceSecondary,
+    borderColor: theme.colors.border,
+    backgroundColor: theme.colors.surfaceSecondary,
     gap: 3,
   },
-  formatCardActive: { borderColor: Colors.primary, backgroundColor: Colors.primaryLight },
-  formatName: { fontSize: FontSize.sm, fontWeight: FontWeight.semibold, color: Colors.textSecondary },
-  formatDesc: { fontSize: FontSize.xs, color: Colors.textMuted },
+  formatCardActive: {
+    borderColor: theme.colors.primary,
+    backgroundColor: theme.colors.primaryLight,
+  },
+  formatName: {
+    fontSize: theme.fontSize.sm,
+    fontWeight: theme.fontWeight.semibold,
+    color: theme.colors.textSecondary,
+  },
+  formatDesc: { fontSize: theme.fontSize.xs, color: theme.colors.textMuted },
   footer: {
     position: 'absolute',
     bottom: 0,
     left: 0,
     right: 0,
-    backgroundColor: Colors.surface,
-    paddingHorizontal: Spacing.base,
-    paddingTop: Spacing.md,
+    backgroundColor: theme.colors.surface,
+    paddingHorizontal: theme.spacing.base,
+    paddingTop: theme.spacing.md,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: Colors.border,
+    borderTopColor: theme.colors.border,
   },
-});
+}));

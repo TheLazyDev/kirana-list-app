@@ -1,6 +1,6 @@
 import React from 'react';
 import { TouchableOpacity, Text, ActivityIndicator } from 'react-native';
-import { StyleSheet } from 'react-native-unistyles';
+import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import * as Haptics from 'expo-haptics';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
@@ -29,7 +29,8 @@ export function Button({
   style,
   icon,
 }: ButtonProps) {
-  const { styles, theme } = useStyles(stylesheet, { variant, size });
+  const { theme } = useUnistyles();
+  stylesheet.useVariants({ variant, size });
 
   const handlePress = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -42,9 +43,9 @@ export function Button({
       disabled={disabled || loading}
       activeOpacity={0.75}
       style={[
-        styles.base,
-        fullWidth && styles.fullWidth,
-        (disabled || loading) && styles.disabled,
+        stylesheet.base,
+        fullWidth && stylesheet.fullWidth,
+        (disabled || loading) && stylesheet.disabled,
         style,
       ]}
     >
@@ -56,7 +57,7 @@ export function Button({
       ) : (
         <>
           {icon}
-          <Text style={[styles.label, icon ? { marginLeft: theme.spacing.xs } : null]}>
+          <Text style={[stylesheet.label, icon ? { marginLeft: theme.spacing.xs } : null]}>
             {label}
           </Text>
         </>
@@ -73,36 +74,34 @@ const stylesheet = StyleSheet.create((theme) => ({
     borderRadius: theme.radius.lg,
     borderWidth: 1.5,
     borderColor: 'transparent',
+    variants: {
+      variant: {
+        primary: {
+          backgroundColor: theme.colors.primary,
+          borderColor: theme.colors.primary,
+        },
+        secondary: {
+          backgroundColor: theme.colors.surfaceSecondary,
+          borderColor: theme.colors.border,
+        },
+        ghost: {
+          backgroundColor: 'transparent',
+          borderColor: 'transparent',
+        },
+        danger: {
+          backgroundColor: theme.colors.dangerBg,
+          borderColor: theme.colors.danger,
+        },
+      },
+      size: {
+        sm: { height: 34, paddingHorizontal: theme.spacing.md },
+        md: { height: 44, paddingHorizontal: theme.spacing.base },
+        lg: { height: 52, paddingHorizontal: theme.spacing.xl },
+      },
+    },
   },
   fullWidth: { width: '100%' },
   disabled: { opacity: 0.4 },
-
-  // ── Variants ────────────────────────────────────────────────────────────────
-  variants: {
-    variant: {
-      primary: {
-        backgroundColor: theme.colors.primary,
-        borderColor: theme.colors.primary,
-      },
-      secondary: {
-        backgroundColor: theme.colors.surfaceSecondary,
-        borderColor: theme.colors.border,
-      },
-      ghost: {
-        backgroundColor: 'transparent',
-        borderColor: 'transparent',
-      },
-      danger: {
-        backgroundColor: theme.colors.dangerBg,
-        borderColor: theme.colors.danger,
-      },
-    },
-    size: {
-      sm: { height: 34, paddingHorizontal: theme.spacing.md },
-      md: { height: 44, paddingHorizontal: theme.spacing.base },
-      lg: { height: 52, paddingHorizontal: theme.spacing.xl },
-    },
-  },
 
   label: {
     fontWeight: theme.fontWeight.semibold,
@@ -122,6 +121,3 @@ const stylesheet = StyleSheet.create((theme) => ({
     },
   },
 }));
-
-// Import useStyles here to keep it co-located
-import { useStyles } from 'react-native-unistyles';

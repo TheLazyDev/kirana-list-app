@@ -1,25 +1,24 @@
 import { Tabs } from 'expo-router';
 import { View } from 'react-native';
 import { Ionicons } from '@react-native-vector-icons/ionicons';
-import { StyleSheet, useStyles } from 'react-native-unistyles';
+import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
 function TabIcon({ name, focused }: { name: IconName; focused: boolean }) {
-  const { styles } = useStyles(stylesheet);
   return (
-    <View style={[styles.iconWrap, focused && styles.iconWrapActive]}>
+    <View style={[stylesheet.iconWrap, focused && stylesheet.iconWrapActive]}>
       <Ionicons
         name={name}
         size={22}
-        color={focused ? styles.activeColor.color : styles.inactiveColor.color}
+        color={focused ? stylesheet.activeColor.color : stylesheet.inactiveColor.color}
       />
     </View>
   );
 }
 
 export default function TabLayout() {
-  const { theme } = useStyles(stylesheet);
+  const { theme } = useUnistyles();
   return (
     <Tabs
       screenOptions={{

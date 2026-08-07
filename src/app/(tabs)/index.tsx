@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { FlashList } from '@shopify/flash-list';
 import { Ionicons } from '@react-native-vector-icons/ionicons';
-import { StyleSheet,  } from 'react-native-unistyles';
+import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import { and, eq } from 'drizzle-orm';
 import * as Haptics from 'expo-haptics';
@@ -35,7 +35,7 @@ function NewListModal({
   onConfirm: (label: string) => void;
   onCancel: () => void;
 }) {
-  const { styles, theme } = useStyles(stylesheet);
+  const { theme } = useUnistyles();
   const [label, setLabel] = useState('');
 
   const handleConfirm = () => {
@@ -51,14 +51,14 @@ function NewListModal({
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={handleCancel}>
-      <View style={styles.modalOverlay}>
-        <View style={styles.modalCard}>
-          <Text style={styles.modalTitle}>New list</Text>
-          <Text style={styles.modalDesc}>
+      <View style={stylesheet.modalOverlay}>
+        <View style={stylesheet.modalCard}>
+          <Text style={stylesheet.modalTitle}>New list</Text>
+          <Text style={stylesheet.modalDesc}>
             Give this list a label so you can tell it apart from other lists for the same store this month.
           </Text>
           <TextInput
-            style={styles.modalInput}
+            style={stylesheet.modalInput}
             placeholder='e.g. "Main House" or "Parents"'
             placeholderTextColor={theme.colors.textFaint}
             value={label}
@@ -67,7 +67,7 @@ function NewListModal({
             autoCapitalize="words"
             onSubmitEditing={handleConfirm}
           />
-          <View style={styles.modalActions}>
+          <View style={stylesheet.modalActions}>
             <Button label="Cancel" onPress={handleCancel} variant="ghost" style={{ flex: 1 }} />
             <Button label="Create" onPress={handleConfirm} style={{ flex: 1 }} />
           </View>
@@ -91,13 +91,12 @@ function DraftSwitcher({
   onSelect: (id: string) => void;
   onNew: () => void;
 }) {
-  const { styles, theme } = useStyles(stylesheet);
+  const { theme } = useUnistyles();
   return (
-    <View style={styles.switcherRow}>
+    <View style={stylesheet.switcherRow}>
       <FlashList
         data={drafts}
         horizontal
-        estimatedItemSize={100}
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={{ paddingLeft: 16, paddingRight: 8 }}
         keyExtractor={(d) => d.id}
@@ -106,19 +105,19 @@ function DraftSwitcher({
           return (
             <TouchableOpacity
               onPress={() => onSelect(draft.id)}
-              style={[styles.switcherPill, active && styles.switcherPillActive]}
+              style={[stylesheet.switcherPill, active && stylesheet.switcherPillActive]}
             >
-              <Text style={[styles.switcherText, active && styles.switcherTextActive]}>
+              <Text style={[stylesheet.switcherText, active && stylesheet.switcherTextActive]}>
                 {draft.label ?? 'Default'}
               </Text>
-              <Text style={[styles.switcherCount, active && { color: theme.colors.primaryMuted }]}>
+              <Text style={[stylesheet.switcherCount, active && { color: theme.colors.primaryMuted }]}>
                 {draft.items.length}
               </Text>
             </TouchableOpacity>
           );
         }}
       />
-      <TouchableOpacity onPress={onNew} style={styles.switcherNewBtn} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+      <TouchableOpacity onPress={onNew} style={stylesheet.switcherNewBtn} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
         <Ionicons name="add-circle-outline" size={22} color={theme.colors.primary} />
       </TouchableOpacity>
     </View>
@@ -127,10 +126,9 @@ function DraftSwitcher({
 
 // ─── Progress Bar ─────────────────────────────────────────────────────────────
 function ProgressBar({ percent }: { percent: number }) {
-  const { styles } = useStyles(stylesheet);
   return (
-    <View style={styles.progressTrack}>
-      <View style={[styles.progressFill, { width: `${percent}%` as `${number}%` }]} />
+    <View style={stylesheet.progressTrack}>
+      <View style={[stylesheet.progressFill, { width: `${percent}%` as `${number}%` }]} />
     </View>
   );
 }
@@ -145,7 +143,7 @@ function ItemRow({
 }: {
   item: Item; orderId: string; onEdit: () => void;
 }) {
-  const { styles, theme } = useStyles(stylesheet);
+  const { theme } = useUnistyles();
   const meta = CATEGORY_META[item.category];
 
   const deltaDir =
@@ -179,37 +177,37 @@ function ItemRow({
       delayLongPress={350}
       activeOpacity={0.85}
       style={[
-        styles.itemRow,
-        item.excluded && styles.itemRowExcluded,
+        stylesheet.itemRow,
+        item.excluded && stylesheet.itemRowExcluded,
       ]}
     >
       {/* Delivery checkbox — tap only */}
       <TouchableOpacity
         onPress={handleToggleCheck}
-        style={[styles.checkbox, item.checked && styles.checkboxActive]}
+        style={[stylesheet.checkbox, item.checked && stylesheet.checkboxActive]}
         hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
       >
         {item.checked && <Ionicons name="checkmark" size={14} color={theme.colors.textOnPrimary} />}
       </TouchableOpacity>
 
       {/* Category colour bar */}
-      <View style={[styles.colorBar, { backgroundColor: item.excluded ? theme.colors.borderStrong : meta.color }]} />
+      <View style={[stylesheet.colorBar, { backgroundColor: item.excluded ? theme.colors.borderStrong : meta.color }]} />
 
       {/* Item info */}
-      <View style={styles.itemInfo}>
+      <View style={stylesheet.itemInfo}>
         {/* Name row */}
-        <View style={styles.itemNameRow}>
+        <View style={stylesheet.itemNameRow}>
           <Text
             style={[
-              styles.itemName,
-              item.excluded && styles.itemNameExcluded,
-              item.checked && styles.itemNameChecked,
+              stylesheet.itemName,
+              item.excluded && stylesheet.itemNameExcluded,
+              item.checked && stylesheet.itemNameChecked,
             ]}
             numberOfLines={1}
           >
             {item.name}
           </Text>
-          <Text style={styles.itemQty}>{formatQty(item.quantity)} {item.unit}</Text>
+          <Text style={stylesheet.itemQty}>{formatQty(item.quantity)} {item.unit}</Text>
           {deltaDir && (
             <Ionicons
               name={deltaDir === 'up' ? 'trending-up' : 'trending-down'}
@@ -222,7 +220,7 @@ function ItemRow({
 
         {/* Note — second line, shown only when present */}
         {item.note ? (
-          <Text style={[styles.itemNote, item.excluded && styles.itemNoteExcluded]} numberOfLines={2}>
+          <Text style={[stylesheet.itemNote, item.excluded && stylesheet.itemNoteExcluded]} numberOfLines={2}>
             {item.note}
           </Text>
         ) : null}
@@ -230,10 +228,10 @@ function ItemRow({
 
       <CategoryPill category={item.category} />
 
-      <TouchableOpacity onPress={onEdit} style={styles.iconBtn} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+      <TouchableOpacity onPress={onEdit} style={stylesheet.iconBtn} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
         <Ionicons name="pencil" size={15} color={theme.colors.textMuted} />
       </TouchableOpacity>
-      <TouchableOpacity onPress={handleDelete} style={styles.iconBtn} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+      <TouchableOpacity onPress={handleDelete} style={stylesheet.iconBtn} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
         <Ionicons name="trash-outline" size={15} color={theme.colors.danger} />
       </TouchableOpacity>
     </TouchableOpacity>
@@ -242,7 +240,7 @@ function ItemRow({
 
 // ─── Home Screen ──────────────────────────────────────────────────────────────
 export default function HomeScreen() {
-  const { styles, theme } = useStyles(stylesheet);
+  const { theme } = useUnistyles();
   const insets = useSafeAreaInsets();
   const settings = useSettings();
   const month = getCurrentMonth();
@@ -387,9 +385,9 @@ export default function HomeScreen() {
 
   if (allVendors.length === 0) {
     return (
-      <View style={[styles.screen, { paddingTop: insets.top }]}>
-        <View style={styles.header}>
-          <Text style={styles.headerTitle}>KiranaList</Text>
+      <View style={[stylesheet.screen, { paddingTop: insets.top }]}>
+        <View style={stylesheet.header}>
+          <Text style={stylesheet.headerTitle}>KiranaList</Text>
         </View>
         <EmptyState
           title="Add your first store"
@@ -402,12 +400,12 @@ export default function HomeScreen() {
   }
 
   return (
-    <View style={[styles.screen, { paddingTop: insets.top }]}>
+    <View style={[stylesheet.screen, { paddingTop: insets.top }]}>
       {/* Header */}
-      <View style={styles.header}>
+      <View style={stylesheet.header}>
         <View>
-          <Text style={styles.headerEyebrow}>{vendor?.name}</Text>
-          <Text style={styles.headerTitle}>{monthLabel(month, year)}</Text>
+          <Text style={stylesheet.headerEyebrow}>{vendor?.name}</Text>
+          <Text style={stylesheet.headerTitle}>{monthLabel(month, year)}</Text>
         </View>
         {activeDraft && <StatusBadge status={activeDraft.status} />}
       </View>
@@ -424,22 +422,22 @@ export default function HomeScreen() {
 
       {/* Active draft label — shown when a label exists */}
       {activeDraft?.label && drafts.length === 1 && (
-        <View style={styles.labelRow}>
+        <View style={stylesheet.labelRow}>
           <Ionicons name="home-outline" size={13} color={theme.colors.textMuted} />
-          <Text style={styles.labelText}>{activeDraft.label}</Text>
+          <Text style={stylesheet.labelText}>{activeDraft.label}</Text>
         </View>
       )}
 
       {/* Progress */}
       {activeDraft && total > 0 && (
-        <View style={styles.progressSection}>
+        <View style={stylesheet.progressSection}>
           <ProgressBar percent={percent} />
-          <Text style={styles.progressLabel}>{checked}/{total} items verified</Text>
+          <Text style={stylesheet.progressLabel}>{checked}/{total} items verified</Text>
         </View>
       )}
 
       {/* Actions */}
-      <View style={styles.actionRow}>
+      <View style={stylesheet.actionRow}>
         <Button
           label="Add item"
           onPress={handleAddItem}
@@ -469,18 +467,18 @@ export default function HomeScreen() {
 
       {/* New list button — shown when no drafts exist yet */}
       {drafts.length === 0 && (
-        <TouchableOpacity onPress={() => setShowNewListModal(true)} style={styles.newListBtn}>
+        <TouchableOpacity onPress={() => setShowNewListModal(true)} style={stylesheet.newListBtn}>
           <Ionicons name="add-circle-outline" size={18} color={theme.colors.primary} />
-          <Text style={styles.newListText}>Create new list for this month</Text>
+          <Text style={stylesheet.newListText}>Create new list for this month</Text>
         </TouchableOpacity>
       )}
 
       {/* Search */}
       {activeDraft && (
-        <View style={styles.searchRow}>
+        <View style={stylesheet.searchRow}>
           <Ionicons name="search" size={16} color={theme.colors.textFaint} style={{ marginLeft: 12 }} />
           <TextInput
-            style={styles.searchInput}
+            style={stylesheet.searchInput}
             placeholder="Search items..."
             placeholderTextColor={theme.colors.textFaint}
             value={search}
@@ -499,7 +497,6 @@ export default function HomeScreen() {
         <FlashList
           data={['All', ...CATEGORIES] as (Category | 'All')[]}
           horizontal
-          estimatedItemSize={80}
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 8 }}
           keyExtractor={(item) => item}
@@ -510,12 +507,12 @@ export default function HomeScreen() {
               <TouchableOpacity
                 onPress={() => setActiveFilter(cat as Category | 'All')}
                 style={[
-                  styles.filterChip,
+                  stylesheet.filterChip,
                   active && { backgroundColor: meta?.bg ?? theme.colors.primaryLight, borderColor: meta?.color ?? theme.colors.primary },
                 ]}
               >
                 <Text style={[
-                  styles.filterChipText,
+                  stylesheet.filterChipText,
                   active && { color: meta?.color ?? theme.colors.primary, fontWeight: '600' },
                 ]}>
                   {cat}
@@ -541,7 +538,6 @@ export default function HomeScreen() {
       ) : (
         <FlashList
           data={filteredItems}
-          estimatedItemSize={68}
           keyExtractor={(item) => item.id}
           contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 80 }}
           ItemSeparatorComponent={() => <View style={{ height: 8 }} />}
