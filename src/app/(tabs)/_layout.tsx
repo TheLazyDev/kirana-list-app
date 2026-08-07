@@ -1,6 +1,7 @@
 import { Tabs } from 'expo-router';
 import { View } from 'react-native';
 import { Ionicons } from '@react-native-vector-icons/ionicons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
@@ -10,7 +11,7 @@ function TabIcon({ name, focused }: { name: IconName; focused: boolean }) {
     <View style={[stylesheet.iconWrap, focused && stylesheet.iconWrapActive]}>
       <Ionicons
         name={name}
-        size={22}
+        size={24}
         color={focused ? stylesheet.activeColor.color : stylesheet.inactiveColor.color}
       />
     </View>
@@ -19,6 +20,7 @@ function TabIcon({ name, focused }: { name: IconName; focused: boolean }) {
 
 export default function TabLayout() {
   const { theme } = useUnistyles();
+  const insets = useSafeAreaInsets();
   return (
     <Tabs
       screenOptions={{
@@ -27,8 +29,10 @@ export default function TabLayout() {
           backgroundColor: theme.colors.tabBg,
           borderTopWidth: 0.5,
           borderTopColor: theme.colors.border,
-          height: 62,
-          paddingBottom: 8,
+          height: 64 + insets.bottom,
+          paddingBottom: insets.bottom,
+          // height: 62,
+          // paddingBottom: 8 + insets.bottom,
           paddingTop: 8,
         },
         tabBarLabelStyle: {
@@ -83,10 +87,11 @@ export default function TabLayout() {
 const stylesheet = StyleSheet.create((theme) => ({
   iconWrap: {
     width: 40,
-    height: 32,
+    height: 36,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 16,
+    // padding: 2,
   },
   iconWrapActive: {
     backgroundColor: theme.colors.primaryLight,
