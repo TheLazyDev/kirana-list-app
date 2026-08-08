@@ -84,12 +84,10 @@ function DraftSwitcher({
   drafts,
   activeDraftId,
   onSelect,
-  onNew,
 }: {
   drafts: OrderWithItems[];
   activeDraftId: string;
   onSelect: (id: string) => void;
-  onNew: () => void;
 }) {
   const { theme } = useUnistyles();
   return (
@@ -117,9 +115,6 @@ function DraftSwitcher({
           );
         }}
       />
-      <TouchableOpacity onPress={onNew} style={stylesheet.switcherNewBtn} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-        <Ionicons name="add-circle-outline" size={22} color={theme.colors.primary} />
-      </TouchableOpacity>
     </View>
   );
 }
@@ -416,7 +411,6 @@ export default function HomeScreen() {
           drafts={drafts}
           activeDraftId={activeDraft.id}
           onSelect={setActiveDraftId}
-          onNew={() => setShowNewListModal(true)}
         />
       )}
 
@@ -465,13 +459,11 @@ export default function HomeScreen() {
         />
       </View>
 
-      {/* New list button — shown when no drafts exist yet */}
-      {drafts.length === 0 && (
-        <TouchableOpacity onPress={() => setShowNewListModal(true)} style={stylesheet.newListBtn}>
-          <Ionicons name="add-circle-outline" size={18} color={theme.colors.primary} />
-          <Text style={stylesheet.newListText}>Create new list for this month</Text>
-        </TouchableOpacity>
-      )}
+      {/* New list button — shown whenever a store is available */}
+      <TouchableOpacity onPress={() => setShowNewListModal(true)} style={stylesheet.newListBtn}>
+        <Ionicons name="add-circle-outline" size={18} color={theme.colors.primary} />
+        <Text style={stylesheet.newListText}>Create new list for this month</Text>
+      </TouchableOpacity>
 
       {/* Search */}
       {activeDraft && (
@@ -626,10 +618,6 @@ const stylesheet = StyleSheet.create((theme) => ({
     color: theme.colors.textFaint,
     fontWeight: theme.fontWeight.medium,
   },
-  switcherNewBtn: {
-    paddingHorizontal: theme.spacing.md,
-  },
-
   // Label row (single draft with label)
   labelRow: {
     flexDirection: 'row',
