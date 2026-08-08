@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   View, Text, TouchableOpacity, Alert, TextInput, Modal,
 } from 'react-native';
@@ -22,6 +22,7 @@ import {
 
 import { Button } from '@/components/ui/Button';
 import { StatusBadge, CategoryPill, EmptyState } from '@/components/ui/Badges';
+import { BottomSheet } from '@/components/ui/BottomSheet';
 import { CopyFromOrderSheet } from '@/components/ui/CopyFromOrderSheet';
 
 // ─── New List Modal ───────────────────────────────────────────────────────────
@@ -243,7 +244,9 @@ export default function HomeScreen() {
   const year = getCurrentYear();
 
   const [activeDraftId, setActiveDraftId] = useState<string | null>(null);
+  const [activeVendorId, setActiveVendorId] = useState<string | null>(null);
   const [showNewListModal, setShowNewListModal] = useState(false);
+  const [showVendorPicker, setShowVendorPicker] = useState(false);
   const [showCopySheet, setShowCopySheet] = useState(false);
   const [pastOrders, setPastOrders] = useState<OrderWithItems[]>([]);
   const [activeFilter, setActiveFilter] = useState<Category | 'All'>('All');
@@ -253,7 +256,15 @@ export default function HomeScreen() {
   const { data: allVendors = [] } = useLiveQuery(
     db.select().from(vendors).orderBy(vendors.createdAt)
   );
-  const vendor = allVendors.find((v) => v.id === settings.defaultVendorId) ?? allVendors[0];
+
+  // Initialise / guard activeVendorId whenever the vendor list changes
+  useEffect(() => {
+    const preferred = settings.defaultVendorId ?? allVendors[0]?.id ?? null;
+    const stillExists = allVendors.some((v) => v.id === activeVendorId);
+    if (!stillExists) setActiveVendorId(preferred);
+  }, [allVendors]);
+
+  const vendor = allVendors.find((v) => v.id === activeVendorId) ?? allVendors[0];
 
   // Live drafts query — ALL drafts for this vendor+month
   const { data: drafts = [] } = useLiveQuery(
