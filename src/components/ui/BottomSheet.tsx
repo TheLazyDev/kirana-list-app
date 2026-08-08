@@ -44,7 +44,7 @@ export function BottomSheet({
     if (visible) open();
 
     return () => {
-        close()
+      close();
       // Cleanup if needed
     };
   }, [visible, open]);
