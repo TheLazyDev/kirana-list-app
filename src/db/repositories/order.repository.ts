@@ -225,6 +225,18 @@ export const orderRepository = {
   },
 
   /**
+   * Reset the checked state of all items in an order to false.
+   * Called when a draft transitions to sent so any accidental draft-mode
+   * checked state doesn't pollute delivery-verification history.
+   */
+  async resetItemsChecked(orderId: string): Promise<void> {
+    await db
+      .update(items)
+      .set({ checked: false })
+      .where(eq(items.orderId, orderId));
+  },
+
+  /**
    * Toggle the excluded state of an item.
    * Excluded items are struck through in the UI and omitted from the WhatsApp
    * message, but remain on the list and are copied to next month with

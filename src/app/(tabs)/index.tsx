@@ -16,7 +16,7 @@ import { useSettings } from '@/store';
 import { db, orders, vendors, type Item, type OrderWithItems } from '@/db';
 import { orderRepository } from '@/db/repositories/order.repository';
 import {
-  formatOrderMessage, orderProgress, orderDisplayLabel, formatQty,
+  formatOrderMessage, orderDisplayLabel, formatQty,
   monthLabel, getCurrentMonth, getCurrentYear, sendWhatsApp,
 } from '@/utils';
 
@@ -121,15 +121,6 @@ function DraftSwitcher({
   );
 }
 
-// ─── Progress Bar ─────────────────────────────────────────────────────────────
-function ProgressBar({ percent }: { percent: number }) {
-  return (
-    <View style={stylesheet.progressTrack}>
-      <View style={[stylesheet.progressFill, { width: `${percent}%` as `${number}%` }]} />
-    </View>
-  );
-}
-
 // ─── Item Row ─────────────────────────────────────────────────────────────────
 // Tap checkbox      → toggle delivery verification (checked)
 // Long press row    → toggle excluded (struck off this month, kept for next)
@@ -147,11 +138,6 @@ function ItemRow({
     item.lastQuantity != null && item.lastQuantity !== item.quantity
       ? item.quantity > item.lastQuantity ? 'up' : 'down'
       : null;
-
-  const handleToggleCheck = useCallback(async () => {
-    Haptics.selectionAsync();
-    await orderRepository.toggleItem(item.id, item.checked);
-  }, [item.id, item.checked]);
 
   const handleToggleExcluded = useCallback(async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -178,14 +164,8 @@ function ItemRow({
         item.excluded && stylesheet.itemRowExcluded,
       ]}
     >
-      {/* Delivery checkbox — tap only */}
-      <TouchableOpacity
-        onPress={handleToggleCheck}
-        style={[stylesheet.checkbox, item.checked && stylesheet.checkboxActive]}
-        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-      >
-        {item.checked && <Ionicons name="checkmark" size={14} color={theme.colors.textOnPrimary} />}
-      </TouchableOpacity>
+      {/* Delivery checkbox — display only in draft; checked during delivery via order-detail */}
+      <View style={stylesheet.checkbox} />
 
       {/* Category colour bar */}
       <View style={[stylesheet.colorBar, { backgroundColor: item.excluded ? theme.colors.borderStrong : meta.color }]} />
@@ -198,7 +178,6 @@ function ItemRow({
             style={[
               stylesheet.itemName,
               item.excluded && stylesheet.itemNameExcluded,
-              item.checked && stylesheet.itemNameChecked,
             ]}
             numberOfLines={1}
           >
@@ -335,11 +314,6 @@ export default function HomeScreen() {
     return drafts[0];
   }, [drafts, activeDraftId]);
 
-  const { total, checked, percent } = useMemo(
-    () => (activeDraft ? orderProgress(activeDraft) : { total: 0, checked: 0, percent: 0 }),
-    [activeDraft]
-  );
-
   const filteredItems = useMemo(() => {
     if (!activeDraft) return [];
     return activeDraft.items.filter((item) => {
@@ -390,6 +364,9 @@ export default function HomeScreen() {
 
   const handleSend = async () => {
     if (!activeDraft || !vendor) return;
+    // Reset draft-mode checked state before sending — delivery verification
+    // starts fresh once the order has actually been sent and items arrive.
+    await orderRepository.resetItemsChecked(activeDraft.id);
     const msg = formatOrderMessage(activeDraft, vendor);
     const sent = await sendWhatsApp(vendor.phone, msg);
     if (sent) {
@@ -469,13 +446,8 @@ export default function HomeScreen() {
         </View>
       )}
 
-      {/* Progress */}
-      {activeDraft && total > 0 && (
-        <View style={stylesheet.progressSection}>
-          <ProgressBar percent={percent} />
-          <Text style={stylesheet.progressLabel}>{checked}/{total} items verified</Text>
-        </View>
-      )}
+      {/* Progress bar removed — checked = delivery verification, not applicable to drafts.
+          Delivery progress is shown in order-detail once the order has been sent. */}
 
       {/* Actions */}
       <View style={stylesheet.actionRow}>
@@ -699,29 +671,6 @@ const stylesheet = StyleSheet.create((theme) => ({
     fontWeight: theme.fontWeight.medium,
   },
 
-  // Progress
-  progressSection: {
-    paddingHorizontal: theme.spacing.base,
-    marginBottom: theme.spacing.sm,
-  },
-  progressTrack: {
-    height: 5,
-    borderRadius: theme.radius.full,
-    backgroundColor: theme.colors.border,
-    overflow: 'hidden',
-  },
-  progressFill: {
-    height: '100%',
-    backgroundColor: theme.colors.primary,
-    borderRadius: theme.radius.full,
-  },
-  progressLabel: {
-    fontSize: theme.fontSize.xs,
-    color: theme.colors.textMuted,
-    marginTop: 4,
-    textAlign: 'right',
-  },
-
   // Actions
   actionRow: {
     flexDirection: 'row',
@@ -797,7 +746,6 @@ const stylesheet = StyleSheet.create((theme) => ({
     gap: theme.spacing.sm,
     ...theme.shadow.sm,
   },
-  itemRowChecked: { opacity: 0.45 },
   itemRowExcluded: {
     opacity: 0.5,
     borderWidth: 1,
@@ -813,10 +761,6 @@ const stylesheet = StyleSheet.create((theme) => ({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  checkboxActive: {
-    backgroundColor: theme.colors.primary,
-    borderColor: theme.colors.primary,
-  },
   colorBar: { width: 3, height: 36, borderRadius: 2 },
   itemInfo: { flex: 1, gap: 3 },
   itemNameRow: {
@@ -831,10 +775,6 @@ const stylesheet = StyleSheet.create((theme) => ({
     color: theme.colors.textPrimary,
   },
   itemNameExcluded: {
-    textDecorationLine: 'line-through',
-    color: theme.colors.textFaint,
-  },
-  itemNameChecked: {
     textDecorationLine: 'line-through',
     color: theme.colors.textFaint,
   },
