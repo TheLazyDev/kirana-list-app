@@ -235,6 +235,50 @@ function ItemRow({
   );
 }
 
+// ─── Vendor Picker Sheet ──────────────────────────────────────────────────────
+// Opens from the tappable vendor eyebrow when multiple stores exist.
+
+function VendorPickerSheet({
+  visible,
+  vendors: vendorList,
+  activeVendorId,
+  onSelect,
+  onClose,
+}: {
+  visible: boolean;
+  vendors: import('@/db').Vendor[];
+  activeVendorId: string | null;
+  onSelect: (id: string) => void;
+  onClose: () => void;
+}) {
+  const { theme } = useUnistyles();
+  return (
+    <BottomSheet visible={visible} onClose={onClose} snapTo="50%">
+      <Text style={stylesheet.sheetTitle}>Switch store</Text>
+      <FlashList
+        data={vendorList}
+        keyExtractor={(v) => v.id}
+        renderItem={({ item }) => {
+          const active = item.id === activeVendorId;
+          return (
+            <TouchableOpacity
+              onPress={() => { onSelect(item.id); onClose(); }}
+              style={stylesheet.vendorPickerRow}
+            >
+              <Text style={[stylesheet.vendorPickerName, active && { color: theme.colors.primary }]}>
+                {item.name}
+              </Text>
+              {active && (
+                <Ionicons name="checkmark" size={18} color={theme.colors.primary} />
+              )}
+            </TouchableOpacity>
+          );
+        }}
+      />
+    </BottomSheet>
+  );
+}
+
 // ─── Home Screen ──────────────────────────────────────────────────────────────
 export default function HomeScreen() {
   const { theme } = useUnistyles();
