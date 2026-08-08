@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, Alert } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,14 +11,16 @@ import * as Haptics from 'expo-haptics';
 import { CATEGORY_META, MONTHS, type Category } from '@/theme';
 import { db, orders, vendors, type Item } from '@/db';
 import { orderRepository } from '@/db/repositories/order.repository';
-import { formatOrderMessage, orderProgress, sendWhatsApp, formatQty } from '@/utils';
+import { formatOrderMessage, orderProgress, copyOrderMessage, sendWhatsApp, formatQty } from '@/utils';
 import { Button } from '@/components/ui/Button';
 import { StatusBadge } from '@/components/ui/Badges';
+import { BottomSheet } from '@/components/ui/BottomSheet';
 
 export default function OrderDetailScreen() {
   const { theme } = useUnistyles();
   const insets = useSafeAreaInsets();
   const { orderId } = useLocalSearchParams<{ orderId: string }>();
+  const [showShareSheet, setShowShareSheet] = useState(false);
 
   const { data: orderRows = [] } = useLiveQuery(
     db.query.orders.findMany({
@@ -58,21 +60,40 @@ export default function OrderDetailScreen() {
     );
   }
 
-  const handleResend = async () => {
+  const handleResendViaWhatsApp = async () => {
     if (!vendor) return;
+    setShowShareSheet(false);
     const sent = await sendWhatsApp(vendor.phone, formatOrderMessage(order, vendor));
     if (sent) {
-      Alert.alert('Sent?', 'Mark as sent?', [
-        { text: 'Not yet', style: 'cancel' },
-        {
-          text: 'Yes',
-          onPress: async () => {
-            await orderRepository.updateStatus(order.id, 'sent', { sentAt: Date.now() });
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      Alert.alert(
+        'Sent via WhatsApp?',
+        'Mark as sent only if you tapped Send in WhatsApp.',
+        [
+          { text: 'Not yet', style: 'cancel' },
+          {
+            text: 'Yes, mark as sent',
+            onPress: async () => {
+              await orderRepository.updateStatus(order.id, 'sent', { sentAt: Date.now() });
+              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+            },
           },
-        },
-      ]);
+        ]
+      );
+    } else {
+      Alert.alert('WhatsApp not installed', 'Use "Copy to clipboard" to share manually.');
     }
+  };
+
+  const handleCopyToClipboard = async () => {
+    if (!vendor) return;
+    setShowShareSheet(false);
+    await copyOrderMessage(formatOrderMessage(order, vendor));
+    Alert.alert('Copied!', 'Paste into WhatsApp or any app to send.');
+  };
+
+  const handleMarkAsSent = async () => {
+    await orderRepository.updateStatus(order.id, 'sent', { sentAt: Date.now() });
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   };
 
   const handleDelete = () => {
@@ -139,7 +160,20 @@ export default function OrderDetailScreen() {
                 <Text style={stylesheet.catCount}>{catItems.length}</Text>
               </View>
               {catItems.map((item) => (
-                <View key={item.id} style={[stylesheet.itemRow, item.excluded && stylesheet.itemRowExcluded]}>
+                <TouchableOpacity
+                  key={item.id}
+                  style={[stylesheet.itemRow, item.excluded && stylesheet.itemRowExcluded]}
+                  activeOpacity={0.8}
+                  onPress={() => {
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                    orderRepository.toggleItem(item.orderId, item.id, item.checked);
+                  }}
+                  onLongPress={() => {
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                    orderRepository.toggleItemExcluded(item.orderId, item.id, item.excluded);
+                  }}
+                  delayLongPress={350}
+                >
                   <View style={[stylesheet.itemCheck, item.checked && stylesheet.itemCheckActive]}>
                     {item.checked && <Ionicons name="checkmark" size={12} color={theme.colors.textOnPrimary} />}
                   </View>
@@ -159,7 +193,7 @@ export default function OrderDetailScreen() {
                       <Text style={stylesheet.excludedLabel}>Not sending this month</Text>
                     ) : null}
                   </View>
-                </View>
+                </TouchableOpacity>
               ))}
             </View>
           );
@@ -175,10 +209,15 @@ export default function OrderDetailScreen() {
       <View style={[stylesheet.footer, { paddingBottom: insets.bottom + 16 }]}>
         {order.status !== 'delivered' && (
           <View style={stylesheet.footerRow}>
-            <Button label="Resend" onPress={handleResend} variant="secondary" size="sm"
-              icon={<Ionicons name="logo-whatsapp" size={15} color={theme.colors.textSecondary} />}
+            <Button label="Send" onPress={() => setShowShareSheet(true)} variant="secondary" size="sm"
+              icon={<Ionicons name="share-outline" size={15} color={theme.colors.textSecondary} />}
               style={{ flex: 1 }}
             />
+            {order.status === 'draft' && (
+              <Button label="Mark as sent" size="sm" variant="secondary" style={{ flex: 1 }}
+                onPress={handleMarkAsSent}
+              />
+            )}
             {order.status !== 'partial' && (
               <Button label="Partial" size="sm" variant="secondary" style={{ flex: 1 }}
                 onPress={() => orderRepository.updateStatus(order.id, 'partial')}
@@ -194,6 +233,27 @@ export default function OrderDetailScreen() {
         )}
         <Button label="Delete order" onPress={handleDelete} variant="danger" fullWidth size="sm" />
       </View>
+
+      {/* Share order sheet */}
+      <BottomSheet visible={showShareSheet} onClose={() => setShowShareSheet(false)} snapTo="50%">
+        <View style={stylesheet.shareSheet}>
+          <Text style={stylesheet.shareTitle}>Send order</Text>
+          <TouchableOpacity style={stylesheet.shareOption} onPress={handleResendViaWhatsApp}>
+            <Ionicons name="logo-whatsapp" size={22} color="#25D366" />
+            <View style={stylesheet.shareOptionText}>
+              <Text style={stylesheet.shareOptionLabel}>Send via WhatsApp</Text>
+              <Text style={stylesheet.shareOptionDesc}>Opens WhatsApp with the message pre-filled</Text>
+            </View>
+          </TouchableOpacity>
+          <TouchableOpacity style={stylesheet.shareOption} onPress={handleCopyToClipboard}>
+            <Ionicons name="copy-outline" size={22} color={theme.colors.textSecondary} />
+            <View style={stylesheet.shareOptionText}>
+              <Text style={stylesheet.shareOptionLabel}>Copy to clipboard</Text>
+              <Text style={stylesheet.shareOptionDesc}>Paste into any app to send</Text>
+            </View>
+          </TouchableOpacity>
+        </View>
+      </BottomSheet>
     </View>
   );
 }
@@ -235,4 +295,10 @@ const stylesheet = StyleSheet.create((theme) => ({
   notesText: { fontSize: theme.fontSize.base, color: theme.colors.textSecondary },
   footer: { position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: theme.colors.surface, paddingHorizontal: theme.spacing.base, paddingTop: theme.spacing.md, borderTopWidth: 1, borderTopColor: theme.colors.border, gap: theme.spacing.sm },
   footerRow: { flexDirection: 'row', gap: theme.spacing.sm },
+  shareSheet: { paddingHorizontal: theme.spacing.base, paddingBottom: theme.spacing.md },
+  shareTitle: { fontSize: theme.fontSize.lg, fontWeight: theme.fontWeight.semibold, color: theme.colors.textPrimary, marginBottom: theme.spacing.md },
+  shareOption: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md, paddingVertical: theme.spacing.md, borderBottomWidth: 1, borderBottomColor: theme.colors.border },
+  shareOptionText: { flex: 1 },
+  shareOptionLabel: { fontSize: theme.fontSize.base, fontWeight: theme.fontWeight.medium, color: theme.colors.textPrimary },
+  shareOptionDesc: { fontSize: theme.fontSize.sm, color: theme.colors.textSecondary, marginTop: 2 },
 }));

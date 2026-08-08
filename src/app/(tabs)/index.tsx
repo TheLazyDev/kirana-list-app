@@ -17,7 +17,7 @@ import { db, orders, vendors, type Item, type OrderWithItems } from '@/db';
 import { orderRepository } from '@/db/repositories/order.repository';
 import {
   formatOrderMessage, orderDisplayLabel, formatQty,
-  monthLabel, getCurrentMonth, getCurrentYear, sendWhatsApp,
+  monthLabel, getCurrentMonth, getCurrentYear, copyOrderMessage, sendWhatsApp,
 } from '@/utils';
 
 import { Button } from '@/components/ui/Button';
@@ -141,8 +141,8 @@ function ItemRow({
 
   const handleToggleExcluded = useCallback(async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    await orderRepository.toggleItemExcluded(item.id, item.excluded);
-  }, [item.id, item.excluded]);
+    await orderRepository.toggleItemExcluded(item.orderId, item.id, item.excluded);
+  }, [item.orderId, item.id, item.excluded]);
 
   const handleDelete = useCallback(() => {
     Alert.alert('Remove item', `Remove "${item.name}"?`, [
@@ -271,6 +271,7 @@ export default function HomeScreen() {
   const [showNewListModal, setShowNewListModal] = useState(false);
   const [showVendorPicker, setShowVendorPicker] = useState(false);
   const [showCopySheet, setShowCopySheet] = useState(false);
+  const [showShareSheet, setShowShareSheet] = useState(false);
   const [pastOrders, setPastOrders] = useState<OrderWithItems[]>([]);
   const [activeFilter, setActiveFilter] = useState<Category | 'All'>('All');
   const [search, setSearch] = useState('');
@@ -362,17 +363,22 @@ export default function HomeScreen() {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   };
 
-  const handleSend = async () => {
+  const handleSend = () => {
     if (!activeDraft || !vendor) return;
+    setShowShareSheet(true);
+  };
+
+  const handleSendViaWhatsApp = async () => {
+    if (!activeDraft || !vendor) return;
+    setShowShareSheet(false);
     // Reset draft-mode checked state before sending — delivery verification
     // starts fresh once the order has actually been sent and items arrive.
     await orderRepository.resetItemsChecked(activeDraft.id);
-    const msg = formatOrderMessage(activeDraft, vendor);
-    const sent = await sendWhatsApp(vendor.phone, msg);
+    const sent = await sendWhatsApp(vendor.phone, formatOrderMessage(activeDraft, vendor));
     if (sent) {
       Alert.alert(
-        'Did you send it?',
-        'Mark as sent only if you actually tapped Send in WhatsApp.',
+        'Sent via WhatsApp?',
+        'Mark as sent only if you tapped Send in WhatsApp.',
         [
           { text: 'Not yet', style: 'cancel' },
           {
@@ -385,8 +391,16 @@ export default function HomeScreen() {
         ]
       );
     } else {
-      Alert.alert('WhatsApp not found', 'Make sure WhatsApp is installed.');
+      Alert.alert('WhatsApp not installed', 'Use "Copy to clipboard" to share manually.');
     }
+  };
+
+  const handleCopyToClipboard = async () => {
+    if (!activeDraft || !vendor) return;
+    setShowShareSheet(false);
+    await orderRepository.resetItemsChecked(activeDraft.id);
+    await copyOrderMessage(formatOrderMessage(activeDraft, vendor));
+    Alert.alert('Copied!', 'Paste into WhatsApp or any app to send.');
   };
 
   // ── Render ──────────────────────────────────────────────────────────────────
@@ -591,6 +605,27 @@ export default function HomeScreen() {
         }}
         onClose={() => setShowVendorPicker(false)}
       />
+
+      {/* Share order sheet */}
+      <BottomSheet visible={showShareSheet} onClose={() => setShowShareSheet(false)} snapTo="50%">
+        <View style={stylesheet.shareSheet}>
+          <Text style={stylesheet.shareTitle}>Send order</Text>
+          <TouchableOpacity style={stylesheet.shareOption} onPress={handleSendViaWhatsApp}>
+            <Ionicons name="logo-whatsapp" size={22} color="#25D366" />
+            <View style={stylesheet.shareOptionText}>
+              <Text style={stylesheet.shareOptionLabel}>Send via WhatsApp</Text>
+              <Text style={stylesheet.shareOptionDesc}>Opens WhatsApp with the message pre-filled</Text>
+            </View>
+          </TouchableOpacity>
+          <TouchableOpacity style={stylesheet.shareOption} onPress={handleCopyToClipboard}>
+            <Ionicons name="copy-outline" size={22} color={theme.colors.textSecondary} />
+            <View style={stylesheet.shareOptionText}>
+              <Text style={stylesheet.shareOptionLabel}>Copy to clipboard</Text>
+              <Text style={stylesheet.shareOptionDesc}>Paste into any app to send</Text>
+            </View>
+          </TouchableOpacity>
+        </View>
+      </BottomSheet>
     </View>
   );
 }
@@ -864,5 +899,38 @@ const stylesheet = StyleSheet.create((theme) => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
+  },
+
+  // ── Share order sheet ────────────────────────────────────────────────────────
+  shareSheet: {
+    paddingHorizontal: theme.spacing.base,
+    paddingBottom: theme.spacing.md,
+  },
+  shareTitle: {
+    fontSize: theme.fontSize.lg,
+    fontWeight: theme.fontWeight.semibold,
+    color: theme.colors.textPrimary,
+    marginBottom: theme.spacing.md,
+  },
+  shareOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.md,
+    paddingVertical: theme.spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colors.border,
+  },
+  shareOptionText: {
+    flex: 1,
+  },
+  shareOptionLabel: {
+    fontSize: theme.fontSize.base,
+    fontWeight: theme.fontWeight.medium,
+    color: theme.colors.textPrimary,
+  },
+  shareOptionDesc: {
+    fontSize: theme.fontSize.sm,
+    color: theme.colors.textSecondary,
+    marginTop: 2,
   },
 }));

@@ -217,11 +217,15 @@ export const orderRepository = {
   },
 
   /** Toggle the checked state of an item. */
-  async toggleItem(itemId: string, currentChecked: boolean): Promise<void> {
+  async toggleItem(orderId: string, itemId: string, currentChecked: boolean): Promise<void> {
     await db
       .update(items)
       .set({ checked: !currentChecked })
       .where(eq(items.id, itemId));
+    await db
+      .update(orders)
+      .set({ updatedAt: Date.now() })
+      .where(eq(orders.id, orderId));
   },
 
   /**
@@ -242,11 +246,15 @@ export const orderRepository = {
    * message, but remain on the list and are copied to next month with
    * excluded reset to false — so they reappear fresh next month.
    */
-  async toggleItemExcluded(itemId: string, currentExcluded: boolean): Promise<void> {
+  async toggleItemExcluded(orderId: string, itemId: string, currentExcluded: boolean): Promise<void> {
     await db
       .update(items)
       .set({ excluded: !currentExcluded })
       .where(eq(items.id, itemId));
+    await db
+      .update(orders)
+      .set({ updatedAt: Date.now() })
+      .where(eq(orders.id, orderId));
   },
 
   /** Remove a single item from an order. */
