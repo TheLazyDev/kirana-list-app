@@ -1,0 +1,64 @@
+# Kirana List
+
+A mobile app for kirana store owners (or their suppliers) to compose, track, and send monthly purchase orders to vendors via WhatsApp.
+
+## Language
+
+### Core entities
+
+**Vendor**:
+A supplier the user regularly orders goods from. Each vendor has its own sequence of orders and a preferred WhatsApp message format.
+_Avoid_: Supplier, shop, seller
+
+**Order**:
+A named list of items to be supplied by a vendor, associated with a specific month and year. An order moves through a fixed status lifecycle: `draft → sent → partial → delivered`.
+_Avoid_: Purchase order, list, request
+
+**Draft**:
+An order in the `draft` status — still being edited, not yet sent to the vendor.
+_Avoid_: Pending order, open order
+
+**Order label**:
+An optional name given to an order when a vendor has more than one order in the same month (e.g. "Weekly run", "Top-up"). Unlabelled orders display as "Default list".
+_Avoid_: Order name, order title
+
+**Item**:
+A single line in an order, carrying a name, quantity, unit, and category. Items belong to exactly one order.
+_Avoid_: Product, SKU, line item
+
+### Item states
+
+**Excluded**:
+An item that has been struck through and omitted from outgoing WhatsApp messages. Excluded items are still copied forward to the next order, but their `excluded` flag resets to `false` so they reappear fresh.
+_Avoid_: Hidden item, removed item, skipped item
+
+**Checked**:
+A delivery-verified tick on an item, set during the receiving process. Checked items are still included in WhatsApp messages — checking is not the same as excluding.
+_Avoid_: Received, confirmed, ticked
+
+### Actions
+
+**Copy from previous order**:
+The action of seeding a draft's items from any past order for the same vendor. Items whose names already exist in the draft are silently skipped. After copying, each item carries a reference quantity from the source order.
+_Avoid_: Copy from last month, import items
+
+**Send**:
+The action of formatting the current order into a WhatsApp message and handing it off to WhatsApp. Sending transitions the order status from `draft` to `sent`.
+_Avoid_: Share, export, dispatch
+
+### Quantities and deltas
+
+**Reference quantity**:
+The quantity an item carried in the source order it was copied from. Stored as `lastQuantity` on the item. Powers the ↑↓ delta arrows in the draft UI — a delta compares the current quantity against the reference quantity, not necessarily last month's quantity.
+_Avoid_: Last month's quantity, previous quantity
+
+### Message formats
+
+**Grouped**:
+A WhatsApp message format where items are grouped under their category headings.
+
+**Simple**:
+A WhatsApp message format where items are listed without grouping.
+
+**Numbered**:
+A WhatsApp message format where items are presented as a numbered list.

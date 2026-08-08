@@ -43,10 +43,10 @@ export function BottomSheet({
   useEffect(() => {
     if (visible) open();
 
-    return () => {
-      close();
-      // Cleanup if needed
-    };
+    // return () => {
+    //   close();
+    //   // Cleanup if needed
+    // };
   }, [visible, open]);
 
   const animatedSheet = useAnimatedStyle(() => ({

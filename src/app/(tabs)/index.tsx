@@ -22,6 +22,7 @@ import {
 
 import { Button } from '@/components/ui/Button';
 import { StatusBadge, CategoryPill, EmptyState } from '@/components/ui/Badges';
+import { CopyFromOrderSheet } from '@/components/ui/CopyFromOrderSheet';
 
 // ─── New List Modal ───────────────────────────────────────────────────────────
 // Prompts for a household label when creating a new order.
@@ -243,6 +244,8 @@ export default function HomeScreen() {
 
   const [activeDraftId, setActiveDraftId] = useState<string | null>(null);
   const [showNewListModal, setShowNewListModal] = useState(false);
+  const [showCopySheet, setShowCopySheet] = useState(false);
+  const [pastOrders, setPastOrders] = useState<OrderWithItems[]>([]);
   const [activeFilter, setActiveFilter] = useState<Category | 'All'>('All');
   const [search, setSearch] = useState('');
 
@@ -312,44 +315,22 @@ export default function HomeScreen() {
     router.push({ pathname: '/(modals)/add-item', params: { orderId: draft.id } });
   };
 
-  const handleCopyFromLastMonth = async () => {
+  const handleCopyFromPreviousOrder = async () => {
     if (!activeDraft || !vendor) return;
-
-    const lastMonthOrders = await orderRepository.findLastMonthOrders(vendor.id, month, year);
-
-    if (lastMonthOrders.length === 0) {
-      Alert.alert('No previous order', "There's no order from last month to copy.");
+    const past = await orderRepository.findPastOrders(vendor.id, activeDraft.id);
+    if (past.length === 0) {
+      Alert.alert('No previous orders', 'There are no previous orders to copy from.');
       return;
     }
+    setPastOrders(past);
+    setShowCopySheet(true);
+  };
 
-    // If only one last-month order exists, copy it directly
-    if (lastMonthOrders.length === 1) {
-      const result = await orderRepository.copyItemsFromOrder(lastMonthOrders[0].id, activeDraft.id);
-      if (result) {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        Alert.alert('Copied!', `${result.items.length} items copied from last month.`);
-      }
-      return;
-    }
-
-    // Multiple last-month orders — let user pick which one to copy from
-    Alert.alert(
-      'Copy from last month',
-      'Which list do you want to copy from?',
-      [
-        ...lastMonthOrders.map((o) => ({
-          text: o.label ?? 'Default list',
-          onPress: async () => {
-            const result = await orderRepository.copyItemsFromOrder(o.id, activeDraft.id);
-            if (result) {
-              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-              Alert.alert('Copied!', `${result.items.length} items copied.`);
-            }
-          },
-        })),
-        { text: 'Cancel', style: 'cancel' },
-      ]
-    );
+  const handleOrderSelected = async (order: OrderWithItems) => {
+    if (!activeDraft) return;
+    setShowCopySheet(false);
+    await orderRepository.copyItemsFromOrder(order.id, activeDraft.id);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   };
 
   const handleSend = async () => {
@@ -440,8 +421,8 @@ export default function HomeScreen() {
           style={{ flex: 1 }}
         />
         <Button
-          label="Last month"
-          onPress={handleCopyFromLastMonth}
+          label="Past order"
+          onPress={handleCopyFromPreviousOrder}
           variant="secondary"
           size="sm"
           disabled={!activeDraft}
@@ -524,7 +505,7 @@ export default function HomeScreen() {
               ? 'Create a new list above or tap "Add item" to get started.'
               : search
               ? 'Try a different search term.'
-              : 'Tap "Add item" to start building this list, or copy from last month.'
+              : 'Tap "Add item" to start building this list, or copy from a previous order.'
           }
         />
       ) : (
@@ -551,6 +532,14 @@ export default function HomeScreen() {
         visible={showNewListModal}
         onConfirm={handleCreateNewList}
         onCancel={() => setShowNewListModal(false)}
+      />
+
+      {/* Copy from previous order sheet */}
+      <CopyFromOrderSheet
+        visible={showCopySheet}
+        onClose={() => setShowCopySheet(false)}
+        orders={pastOrders}
+        onSelect={handleOrderSelected}
       />
     </View>
   );

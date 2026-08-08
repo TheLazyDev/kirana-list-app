@@ -115,9 +115,10 @@ export const orderRepository = {
   },
 
   /**
-   * Copy items from a source order (typically last month's) into a target draft.
+   * Copy items from a source order into a target draft.
    * Only copies items whose names don't already exist in the target.
-   * Sets lastQuantity on each copied item so the UI can show ↑↓ delta arrows.
+   * Sets lastQuantity (reference quantity) on each copied item so the UI can
+   * show ↑↓ delta arrows comparing current quantity against the source order.
    *
    * @param sourceOrderId  - the order to copy items from
    * @param targetOrderId  - the draft to copy items into
@@ -164,22 +165,23 @@ export const orderRepository = {
   },
 
   /**
-   * Find the most recent order for a vendor from the previous month.
-   * Used to populate the "copy from last month" picker.
-   * Returns all last-month orders so the user can pick which one to copy from
-   * when they also had multiple households last month.
+   * All past orders for a vendor, excluding the active draft.
+   * Used to populate the "Copy from previous order" picker.
+   * Returns newest-first so the most recent choices appear at the top.
+   *
+   * @param vendorId       - the vendor whose orders to fetch
+   * @param excludeOrderId - the active draft to omit (prevents copying into itself)
    */
-  async findLastMonthOrders(
+  async findPastOrders(
     vendorId: string,
-    currentMonth: number,
-    currentYear: number
+    excludeOrderId: string
   ): Promise<OrderWithItems[]> {
-    const prevDate = new Date(currentYear, currentMonth - 1, 1);
-    return db.query.orders.findMany({
-      where: { vendorId, month: prevDate.getMonth(), year: prevDate.getFullYear() },
+    const all = await db.query.orders.findMany({
+      where: { vendorId },
       with: { items: true },
       orderBy: { createdAt: 'desc' },
     });
+    return all.filter((o) => o.id !== excludeOrderId);
   },
 
   // ── Items ──────────────────────────────────────────────────────────────────
