@@ -435,7 +435,18 @@ export default function HomeScreen() {
       {/* Header */}
       <View style={stylesheet.header}>
         <View>
-          <Text style={stylesheet.headerEyebrow}>{vendor?.name}</Text>
+          {allVendors.length > 1 ? (
+            <TouchableOpacity
+              onPress={() => setShowVendorPicker(true)}
+              style={stylesheet.vendorChip}
+              hitSlop={{ top: 8, bottom: 8, left: 0, right: 8 }}
+            >
+              <Text style={stylesheet.headerEyebrow}>{vendor?.name}</Text>
+              <Ionicons name="chevron-down" size={12} color={theme.colors.textMuted} />
+            </TouchableOpacity>
+          ) : (
+            <Text style={stylesheet.headerEyebrow}>{vendor?.name}</Text>
+          )}
           <Text style={stylesheet.headerTitle}>{monthLabel(month, year)}</Text>
         </View>
         {activeDraft && <StatusBadge status={activeDraft.status} />}
@@ -595,6 +606,18 @@ export default function HomeScreen() {
         onClose={() => setShowCopySheet(false)}
         orders={pastOrders}
         onSelect={handleOrderSelected}
+      />
+
+      {/* Vendor picker sheet */}
+      <VendorPickerSheet
+        visible={showVendorPicker}
+        vendors={allVendors}
+        activeVendorId={activeVendorId}
+        onSelect={(id) => {
+          setActiveVendorId(id);
+          setActiveDraftId(null);
+        }}
+        onClose={() => setShowVendorPicker(false)}
       />
     </View>
   );
