@@ -872,4 +872,34 @@ const stylesheet = StyleSheet.create((theme) => ({
     gap: theme.spacing.sm,
     marginTop: theme.spacing.xs,
   },
+
+  // ── Vendor Picker Sheet ─────────────────────────────────────────────────────
+  sheetTitle: {
+    fontSize: theme.fontSize.lg,
+    fontWeight: theme.fontWeight.semibold,
+    color: theme.colors.textPrimary,
+    paddingHorizontal: theme.spacing.base,
+    paddingBottom: theme.spacing.md,
+  },
+  vendorPickerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: theme.spacing.base,
+    paddingVertical: theme.spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colors.border,
+  },
+  vendorPickerName: {
+    fontSize: theme.fontSize.base,
+    color: theme.colors.textPrimary,
+    fontWeight: theme.fontWeight.medium,
+  },
+
+  // ── Header vendor chip (tappable when multiple vendors) ─────────────────────
+  vendorChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
 }));
