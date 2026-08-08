@@ -200,6 +200,9 @@ function ItemRow({
             {item.note}
           </Text>
         ) : null}
+        {item.excluded ? (
+          <Text style={stylesheet.excludedLabel}>Not sending this month</Text>
+        ) : null}
       </View>
 
       <CategoryPill category={item.category} />
@@ -828,6 +831,7 @@ const stylesheet = StyleSheet.create((theme) => ({
   itemNoteExcluded: {
     color: theme.colors.textFaint,
   },
+  excludedLabel: { fontSize: theme.fontSize.xs, color: theme.colors.warning, fontWeight: theme.fontWeight.medium },
   iconBtn: { padding: 4 },
 
   // New list modal
