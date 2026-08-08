@@ -1,4 +1,5 @@
 import { Linking } from 'react-native';
+import * as Clipboard from 'expo-clipboard';
 import type { OrderWithItems, Vendor } from '@/db';
 import { CATEGORY_META, MONTHS } from '@/theme';
 
@@ -113,13 +114,23 @@ export function formatOrderMessage(
   return msg.trim();
 }
 
+export async function copyOrderMessage(message: string): Promise<void> {
+  await Clipboard.setStringAsync(message);
+}
+
+/**
+ * Opens WhatsApp directly using the whatsapp:// custom URL scheme.
+ * Returns true if WhatsApp was opened, false if it is not installed.
+ * Requires LSApplicationQueriesSchemes["whatsapp"] in Info.plist (iOS)
+ * and a <queries> package entry for com.whatsapp in AndroidManifest (Android 11+).
+ */
 export async function sendWhatsApp(
   phone: string,
   message: string
 ): Promise<boolean> {
   const cleaned = phone.replace(/\D/g, '');
   const withCode = cleaned.startsWith('91') ? cleaned : `91${cleaned}`;
-  const url = `https://wa.me/${withCode}?text=${encodeURIComponent(message)}`;
+  const url = `whatsapp://send?text=${encodeURIComponent(message)}&phone=${withCode}`;
   const canOpen = await Linking.canOpenURL(url);
   if (canOpen) {
     await Linking.openURL(url);

@@ -39,13 +39,17 @@
       "expo-font",
       "expo-sqlite",
       "expo-status-bar",
-      "@react-native-vector-icons/ionicons"
+      "@react-native-vector-icons/ionicons",
+      "./plugins/withWhatsAppQuery"
     ],
     "experiments": {
       "typedRoutes": true
     },
     "ios": {
-      "bundleIdentifier": "com.kiranaList.app"
+      "bundleIdentifier": "com.kiranaList.app",
+      "infoPlist": {
+        "LSApplicationQueriesSchemes": ["whatsapp"]
+      }
     }
   }
 }
