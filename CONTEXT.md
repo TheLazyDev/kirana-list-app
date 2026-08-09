@@ -46,6 +46,10 @@ _Avoid_: Copy from last month, import items
 The action of formatting the current order into a WhatsApp message and handing it off to WhatsApp. Sending transitions the order status from `draft` to `sent`.
 _Avoid_: Share, export, dispatch
 
+**Mark as sent**:
+A manual status transition from `draft` to `sent` for orders that were sent outside the app (e.g. copied to clipboard, or handed off via another messaging app). Performs only the transition — no message formatting or handoff. Distinct from **Send**, which formats and hands off via WhatsApp and then prompts to confirm the same transition. User-facing copy reads "I already sent it".
+_Avoid_: Send, share, dispatch
+
 ### Quantities and deltas
 
 **Reference quantity**:

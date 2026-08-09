@@ -226,11 +226,6 @@ export default function OrderDetailScreen() {
               icon={<Ionicons name="share-outline" size={15} color={theme.colors.textSecondary} />}
               style={{ flex: 1 }}
             />
-            {order.status === 'draft' && (
-              <Button label="Mark as sent" size="sm" variant="secondary" style={{ flex: 1 }}
-                onPress={handleMarkAsSent}
-              />
-            )}
             {order.status !== 'partial' && (
               <Button label="Partial" size="sm" variant="secondary" style={{ flex: 1 }}
                 onPress={() => orderRepository.updateStatus(order.id, 'partial')}
@@ -243,6 +238,11 @@ export default function OrderDetailScreen() {
               }}
             />
           </View>
+        )}
+        {order.status === 'draft' && (
+          <Button label="I already sent it" size="sm" fullWidth
+            onPress={handleMarkAsSent}
+          />
         )}
         <Button
           label="Rename label"
