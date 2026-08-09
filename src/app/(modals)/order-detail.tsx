@@ -15,12 +15,14 @@ import { formatOrderMessage, orderProgress, copyOrderMessage, sendWhatsApp, form
 import { Button } from '@/components/ui/Button';
 import { StatusBadge } from '@/components/ui/Badges';
 import { BottomSheet } from '@/components/ui/BottomSheet';
+import { LabelModal } from '@/components/ui/LabelModal';
 
 export default function OrderDetailScreen() {
   const { theme } = useUnistyles();
   const insets = useSafeAreaInsets();
   const { orderId } = useLocalSearchParams<{ orderId: string }>();
   const [showShareSheet, setShowShareSheet] = useState(false);
+  const [showRenameModal, setShowRenameModal] = useState(false);
 
   // Pass orderId as a dep so useLiveQuery re-executes when the param changes;
   // without this, the internal useEffect runs only once (deps=[]) and the order stays stale.
@@ -98,6 +100,12 @@ export default function OrderDetailScreen() {
 
   const handleMarkAsSent = async () => {
     await orderRepository.updateStatus(order.id, 'sent', { sentAt: Date.now() });
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+  };
+
+  const handleRenameConfirm = async (label: string) => {
+    await orderRepository.updateLabel(order.id, label);
+    setShowRenameModal(false);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   };
 
@@ -236,6 +244,14 @@ export default function OrderDetailScreen() {
             />
           </View>
         )}
+        <Button
+          label="Rename label"
+          onPress={() => setShowRenameModal(true)}
+          variant="secondary"
+          fullWidth
+          size="sm"
+          icon={<Ionicons name="create-outline" size={15} color={theme.colors.textSecondary} />}
+        />
         <Button label="Delete order" onPress={handleDelete} variant="danger" fullWidth size="sm" />
       </View>
 
@@ -259,6 +275,15 @@ export default function OrderDetailScreen() {
           </TouchableOpacity>
         </View>
       </BottomSheet>
+
+      {/* Rename label modal */}
+      <LabelModal
+        visible={showRenameModal}
+        mode="rename"
+        initialLabel={order.label ?? ''}
+        onConfirm={handleRenameConfirm}
+        onCancel={() => setShowRenameModal(false)}
+      />
     </View>
   );
 }
