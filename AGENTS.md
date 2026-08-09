@@ -29,6 +29,15 @@ Read `CLAUDE.md` first — it covers commands, architecture, and domain concepts
 5. **Styles**: use `StyleSheet.create((theme) => ...)` from `react-native-unistyles`. Do not use React Native's `StyleSheet.create` directly in new components. Import raw token values from `src/theme/tokens.ts` for non-style contexts.
 6. **MMKV / Zustand**: only app-level settings belong in Zustand. Orders, vendors, and items live in SQLite.
 
+
+## Git commits rules
+
+1. **Commit messages**: use imperative mood, max 50 chars
+2. **Scope**: include the main changed file or folder in parentheses, e.g., `(src/db/schema.ts)`.
+3. **Body**: if the change is non-trivial, add a blank line then a short body explaining *why* (not just *what*). Keep the body simple to the point for example `(fix: vendor list not loading - added missing vendorId filter)`.
+4. Add emojis to the commit message for better readability, e.g., `(fix: vendor list not loading - added missing vendorId filter 🐛)`.
+6. **Typescript**: run `npx tsc --noEmit` before committing to ensure no type errors.
+
 ## Verification
 
 After code changes: `npx tsc --noEmit`. There is no test suite.
