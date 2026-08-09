@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, Alert } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView, Alert, KeyboardAvoidingView, Platform } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@react-native-vector-icons/ionicons';
@@ -114,7 +114,10 @@ export default function AddItemScreen() {
   };
 
   return (
-    <View style={[stylesheet.screen, { paddingTop: insets.top + 16 }]}>
+    <KeyboardAvoidingView
+      style={[stylesheet.screen, { paddingTop: insets.top + 16 }]}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
       {/* Header */}
       <View style={stylesheet.header}>
         <Text style={stylesheet.title}>{isEdit ? 'Edit item' : 'Add item'}</Text>
@@ -127,8 +130,9 @@ export default function AddItemScreen() {
       </View>
 
       <ScrollView
+        style={stylesheet.scroll}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={[stylesheet.content, { paddingBottom: insets.bottom + 100 }]}
+        contentContainerStyle={stylesheet.content}
         keyboardShouldPersistTaps="handled"
       >
         <Field
@@ -174,7 +178,7 @@ export default function AddItemScreen() {
           size="lg"
         />
       </View>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -194,10 +198,9 @@ const stylesheet = StyleSheet.create((theme) => ({
     fontWeight: theme.fontWeight.bold,
     color: theme.colors.textPrimary,
   },
+  scroll: { flex: 1 },
   content: { padding: theme.spacing.base },
   footer: {
-    position: 'absolute',
-    bottom: 0, left: 0, right: 0,
     backgroundColor: theme.colors.surface,
     paddingHorizontal: theme.spacing.base,
     paddingTop: theme.spacing.md,

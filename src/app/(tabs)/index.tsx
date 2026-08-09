@@ -293,7 +293,9 @@ export default function HomeScreen() {
 
   const vendor = allVendors.find((v) => v.id === activeVendorId) ?? allVendors[0];
 
-  // Live drafts query — ALL drafts for this vendor+month
+  // Live drafts query — ALL drafts for this vendor+month.
+  // Pass vendor?.id as a dep so useLiveQuery re-executes when the active vendor changes;
+  // without this, the internal useEffect runs only once (deps=[]) and drafts stay stale.
   const { data: drafts = [] } = useLiveQuery(
     vendor
       ? db.query.orders.findMany({
@@ -304,7 +306,8 @@ export default function HomeScreen() {
       : db.query.orders.findMany({
           with: { items: true },
           orderBy: { createdAt: 'desc' },
-        })
+        }),
+    [vendor?.id]
   );
 
   // Resolve the active draft — default to first in list when drafts load
