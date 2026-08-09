@@ -5,6 +5,7 @@
   "scripts": {
     "start": "expo start",
     "android": "expo run:android",
+    "android:emulator": "expo run:android -PreactNativeArchitectures=x86_64",
     "build:android": "eas build --platform android --profile preview",
     "db:generate": "drizzle-kit generate",
     "db:studio": "drizzle-kit studio",
@@ -15,6 +16,7 @@
     "@shopify/flash-list": "2.3.2",
     "drizzle-orm": "1.0.0-rc.4",
     "expo": "~57.0.9",
+    "expo-build-properties": "~57.0.8",
     "expo-clipboard": "~57.0.1",
     "expo-dev-client": "^57.0.10",
     "expo-font": "~57.0.1",
@@ -40,6 +42,7 @@
   },
   "devDependencies": {
     "@babel/core": "^7.25.0",
+    "@expo/config-plugins": "57.0.6",
     "@types/react": "~19.2.3",
     "babel-plugin-inline-import": "3.0.0",
     "drizzle-kit": "1.0.0-rc.4",

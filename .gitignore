@@ -30,3 +30,11 @@ yarn-error.*
 
 # Local agent config
 .devin/config.local.json
+
+# Android signing secrets — never commit keystores or credential files.
+# The setup script stores these outside the repo (~/.android-keystores,
+# ~/.gradle/gradle.properties), but this is a belt-and-suspenders guard.
+*.keystore
+*.jks
+credentials.json
+
