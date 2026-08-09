@@ -1,11 +1,12 @@
 import React from 'react';
-import { View, Text, Switch, TouchableOpacity, ScrollView } from 'react-native';
+import { View, Text, Switch, TouchableOpacity, ScrollView, Alert, Linking } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@react-native-vector-icons/ionicons';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import { db, vendors } from '@/db';
 import { useSettings, useSettingsStore } from '@/store';
+import { requestNotificationPermission } from '@/utils/notifications';
 
 function SectionTitle({ title }: { title: string }) {
   return <Text style={stylesheet.sectionTitle}>{title}</Text>;
@@ -66,6 +67,26 @@ export default function SettingsScreen() {
     return `${h12}:00 ${suffix}`;
   };
 
+  const toggleReminder = async (v: boolean) => {
+    if (!v) {
+      updateSettings({ reminderEnabled: false });
+      return;
+    }
+    const granted = await requestNotificationPermission();
+    if (!granted) {
+      Alert.alert(
+        'Notifications blocked',
+        'Enable notifications for KiranaList in Settings to receive monthly reminders.',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Open Settings', onPress: () => Linking.openSettings() },
+        ]
+      );
+      return;
+    }
+    updateSettings({ reminderEnabled: true });
+  };
+
   return (
     <ScrollView
       style={[stylesheet.screen, { paddingTop: insets.top }]}
@@ -84,7 +105,7 @@ export default function SettingsScreen() {
           right={
             <Switch
               value={settings.reminderEnabled}
-              onValueChange={(v) => updateSettings({ reminderEnabled: v })}
+              onValueChange={toggleReminder}
               trackColor={{ false: theme.colors.border, true: theme.colors.primaryMuted }}
               thumbColor={settings.reminderEnabled ? theme.colors.primary : theme.colors.textFaint}
             />
