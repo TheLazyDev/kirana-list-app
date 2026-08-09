@@ -54,29 +54,26 @@ function DraftSwitcher({
         renderItem={({ item: draft }) => {
           const active = draft.id === activeDraftId;
           return (
-            <View style={stylesheet.switcherPillWrapper}>
-              <TouchableOpacity
-                onPress={() => onSelect(draft.id)}
-                onLongPress={() => onRename(draft.id)}
-                delayLongPress={400}
-                activeOpacity={0.85}
-                style={[stylesheet.switcherPill, active && stylesheet.switcherPillActive]}
-              >
-                <Text style={[stylesheet.switcherText, active && stylesheet.switcherTextActive]}>
-                  {draft.label ?? 'Default'}
-                </Text>
-                <Text style={[stylesheet.switcherCount, active && { color: theme.colors.primaryMuted }]}>
-                  {draft.items.length}
-                </Text>
-              </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => onSelect(draft.id)}
+              onLongPress={() => onRename(draft.id)}
+              delayLongPress={400}
+              activeOpacity={0.85}
+              style={[stylesheet.switcherPill, active && stylesheet.switcherPillActive]}
+            >
+              <Text style={[stylesheet.switcherText, active && stylesheet.switcherTextActive]}>
+                {draft.label ?? 'Default'}
+              </Text>
+              <Text style={[stylesheet.switcherCount, active && { color: theme.colors.primaryMuted }]}>
+                {draft.items.length}
+              </Text>
               <TouchableOpacity
                 onPress={() => onDelete(draft.id)}
-                style={stylesheet.switcherClose}
-                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               >
                 <Ionicons name="close-circle" size={16} color={theme.colors.danger} />
               </TouchableOpacity>
-            </View>
+            </TouchableOpacity>
           );
         }}
       />
@@ -726,15 +723,6 @@ const stylesheet = StyleSheet.create((theme) => ({
     fontSize: theme.fontSize.xs,
     color: theme.colors.textFaint,
     fontWeight: theme.fontWeight.medium,
-  },
-  switcherPillWrapper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginRight: theme.spacing.xs,
-  },
-  switcherClose: {
-    marginLeft: -4,
-    padding: 2,
   },
   // Label row (single draft with label)
   labelRow: {
