@@ -87,9 +87,8 @@ export function formatOrderMessage(
         const meta = CATEGORY_META[cat as keyof typeof CATEGORY_META];
         msg += `*${meta?.label ?? cat}*\n`;
         for (const item of catItems) {
-          msg += `• ${item.name} — ${formatQty(item.quantity)} ${item.unit}`;
-          if (item.note) msg += ` _(${item.note})_`;
-          msg += '\n';
+          msg += `• ${item.name} — ${formatQty(item.quantity)} ${item.unit}\n`;
+          if (item.note) msg += `  _${item.note}_\n`;
         }
         msg += '\n';
       }
@@ -98,6 +97,7 @@ export function formatOrderMessage(
     case 'numbered': {
       activeItems.forEach((item, i) => {
         msg += `${i + 1}. ${item.name} — ${formatQty(item.quantity)} ${item.unit}\n`;
+        if (item.note) msg += `   _${item.note}_\n`;
       });
       break;
     }
@@ -105,6 +105,7 @@ export function formatOrderMessage(
     default: {
       for (const item of activeItems) {
         msg += `• ${item.name} — ${formatQty(item.quantity)} ${item.unit}\n`;
+        if (item.note) msg += `  _${item.note}_\n`;
       }
       break;
     }

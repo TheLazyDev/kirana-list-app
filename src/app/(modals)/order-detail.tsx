@@ -22,16 +22,21 @@ export default function OrderDetailScreen() {
   const { orderId } = useLocalSearchParams<{ orderId: string }>();
   const [showShareSheet, setShowShareSheet] = useState(false);
 
+  // Pass orderId as a dep so useLiveQuery re-executes when the param changes;
+  // without this, the internal useEffect runs only once (deps=[]) and the order stays stale.
   const { data: orderRows = [] } = useLiveQuery(
     db.query.orders.findMany({
       where: { id: orderId ?? '' },
       with: { items: true },
-    })
+    }),
+    [orderId]
   );
   const order = orderRows[0];
 
+  // Re-execute when the order's vendorId resolves (order may load after first render).
   const { data: vendorRows = [] } = useLiveQuery(
-    db.select().from(vendors).where(eq(vendors.id, order?.vendorId ?? ''))
+    db.select().from(vendors).where(eq(vendors.id, order?.vendorId ?? '')),
+    [order?.vendorId]
   );
   const vendor = vendorRows[0];
 

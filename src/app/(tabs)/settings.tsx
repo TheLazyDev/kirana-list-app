@@ -150,7 +150,7 @@ export default function SettingsScreen() {
         )}
       </View>
 
-      <SectionTitle title="Premium — coming soon" />
+      {/* <SectionTitle title="Premium — coming soon" />
       <View style={[stylesheet.card, stylesheet.premiumCard]}>
         <View style={stylesheet.premiumHeader}>
           <Ionicons name="sparkles" size={20} color={theme.colors.accent} />
@@ -170,7 +170,7 @@ export default function SettingsScreen() {
             <Text style={stylesheet.premiumFeat}>{feat}</Text>
           </View>
         ))}
-      </View>
+      </View> */}
 
       <SectionTitle title="App" />
       <View style={stylesheet.card}>
