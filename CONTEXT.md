@@ -19,8 +19,8 @@ An order in the `draft` status — still being edited, not yet sent to the vendo
 _Avoid_: Pending order, open order
 
 **Order label**:
-An optional name given to an order when a vendor has more than one order in the same month (e.g. "Weekly run", "Top-up"). Unlabelled orders display as "Default list".
-_Avoid_: Order name, order title
+An optional name given to an order when a vendor has more than one order in the same month (e.g. "Weekly run", "Top-up"). Unlabelled orders display as "Default list". User-facing copy uses "label" (e.g. "Rename label") — never "list name" or "order name" — to keep UI and domain vocabulary aligned.
+_Avoid_: Order name, order title, list name
 
 **Item**:
 A single line in an order, carrying a name, quantity, unit, and category. Items belong to exactly one order.
