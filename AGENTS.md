@@ -38,6 +38,16 @@ Read `CLAUDE.md` first — it covers commands, architecture, and domain concepts
 4. Add emojis to the commit message for better readability, e.g., `(fix: vendor list not loading - added missing vendorId filter 🐛)`.
 5. **Typescript**: run `npx tsc --noEmit` before committing to ensure no type errors. This is only applied when the commit is related to typescript code.
 
+
+
+## Code writing rules
+
+1. Always use the existing code patterns and conventions
+2. Verify the code and apis usage before implementing using context7 and web search if context7 does not provide enough information or is unclear.
+3. For web search, use the most relevant and up-to-date information. Get the current date and time to ensure the information is up-to-date.
+4. Always follow latest coding standards and best practices.
+5. Consider ponytail skills where it can help improve code quality and maintainability.
+
 ## Verification
 
 After code changes: `npx tsc --noEmit`. There is no test suite.
