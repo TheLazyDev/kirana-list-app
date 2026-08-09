@@ -31,7 +31,7 @@ export function LabelModal({
     if (!label.trim()) {
       Alert.alert(
         'Label required',
-        'Enter a name for this list, e.g. "Main House" or "Parents".'
+        'Enter a label for this list, e.g. "Main House" or "Parents".'
       );
       return;
     }
