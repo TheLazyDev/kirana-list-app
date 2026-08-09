@@ -318,8 +318,25 @@ export default function HomeScreen() {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   };
 
-  // Placeholder — implemented in Task 4
-  const handleDeleteDraft = (draftId: string) => { void draftId; };
+  const handleDeleteDraft = (draftId: string) => {
+    const draft = drafts.find((d) => d.id === draftId);
+    if (!draft) return;
+    const title = draft.label
+      ? `Delete "${draft.label}"?`
+      : 'Delete this list?';
+    const body = `This list has ${draft.items.length} item${draft.items.length === 1 ? '' : 's'} and cannot be undone.`;
+    Alert.alert(title, body, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: async () => {
+          await orderRepository.delete(draftId);
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        },
+      },
+    ]);
+  };
 
   const handleAddItem = async () => {
     if (!vendor) return;
@@ -491,6 +508,17 @@ export default function HomeScreen() {
         <Ionicons name="add-circle-outline" size={18} color={theme.colors.primary} />
         <Text style={stylesheet.newListText}>Create new list for this month</Text>
       </TouchableOpacity>
+
+      {/* Delete draft — shown only when exactly one draft exists (multi-draft delete uses × on chips) */}
+      {drafts.length === 1 && activeDraft && (
+        <TouchableOpacity
+          onPress={() => handleDeleteDraft(activeDraft.id)}
+          style={stylesheet.deleteDraftBtn}
+        >
+          <Ionicons name="trash-outline" size={16} color={theme.colors.danger} />
+          <Text style={stylesheet.deleteDraftText}>Delete this draft</Text>
+        </TouchableOpacity>
+      )}
 
       {/* Search */}
       {activeDraft && (
@@ -747,6 +775,19 @@ const stylesheet = StyleSheet.create((theme) => ({
   newListText: {
     fontSize: theme.fontSize.sm,
     color: theme.colors.primary,
+    fontWeight: theme.fontWeight.medium,
+  },
+  deleteDraftBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.sm,
+    paddingHorizontal: theme.spacing.base,
+    paddingVertical: theme.spacing.sm,
+    marginBottom: theme.spacing.sm,
+  },
+  deleteDraftText: {
+    fontSize: theme.fontSize.sm,
+    color: theme.colors.danger,
     fontWeight: theme.fontWeight.medium,
   },
 
