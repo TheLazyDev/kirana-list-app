@@ -114,7 +114,7 @@ function VendorSheet({
         onChangeText={(t) => { setName(t); setErrors((e) => ({ ...e, name: undefined })); }}
         error={errors.name} autoCapitalize="words" autoFocus={!editing}
       />
-      <Field label="WhatsApp number" placeholder="9876543210" value={phone}
+      <Field label="Phone number" placeholder="9876543210" value={phone}
         onChangeText={(t) => { setPhone(t); setErrors((e) => ({ ...e, phone: undefined })); }}
         error={errors.phone} keyboardType="phone-pad" maxLength={10}
       />
@@ -172,7 +172,7 @@ export default function StoresScreen() {
       </View>
 
       {allVendors.length === 0 ? (
-        <EmptyState title="No stores yet" description="Add your general store's name and WhatsApp number to get started.">
+        <EmptyState title="No stores yet" description="Add your general store's name and phone number to get started.">
           <Button label="Add your first store" onPress={() => setSheet({ visible: true })} style={{ marginTop: 16 }} />
         </EmptyState>
       ) : (

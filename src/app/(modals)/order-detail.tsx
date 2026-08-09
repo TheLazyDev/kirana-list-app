@@ -73,7 +73,7 @@ export default function OrderDetailScreen() {
     const sent = await sendWhatsApp(vendor.phone, formatOrderMessage(order, vendor));
     if (sent) {
       Alert.alert(
-        'Sent via WhatsApp?',
+        'Mark as sent?',
         'Mark as sent only if you tapped Send in WhatsApp.',
         [
           { text: 'Not yet', style: 'cancel' },
@@ -87,7 +87,7 @@ export default function OrderDetailScreen() {
         ]
       );
     } else {
-      Alert.alert('WhatsApp not installed', 'Use "Copy to clipboard" to share manually.');
+      Alert.alert('Couldn\'t open WhatsApp', 'Use "Copy to clipboard" to share manually.');
     }
   };
 

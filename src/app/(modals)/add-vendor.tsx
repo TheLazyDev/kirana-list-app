@@ -76,7 +76,7 @@ export default function AddVendorScreen() {
           autoFocus
         />
         <Field
-          label="WhatsApp number"
+          label="Phone number"
           placeholder="9876543210"
           value={phone}
           onChangeText={(t) => { setPhone(t); setErrors((e) => ({ ...e, phone: undefined })); }}
