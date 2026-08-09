@@ -36,7 +36,7 @@ Read `CLAUDE.md` first — it covers commands, architecture, and domain concepts
 2. **Scope**: include the main changed file or folder in parentheses, e.g., `(src/db/schema.ts)`.
 3. **Body**: if the change is non-trivial, add a blank line then a short body explaining *why* (not just *what*). Keep the body simple to the point for example `(fix: vendor list not loading - added missing vendorId filter)`.
 4. Add emojis to the commit message for better readability, e.g., `(fix: vendor list not loading - added missing vendorId filter 🐛)`.
-6. **Typescript**: run `npx tsc --noEmit` before committing to ensure no type errors.
+5. **Typescript**: run `npx tsc --noEmit` before committing to ensure no type errors. This is only applied when the commit is related to typescript code.
 
 ## Verification
 
