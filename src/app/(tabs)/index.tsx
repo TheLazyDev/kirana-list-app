@@ -33,10 +33,14 @@ function DraftSwitcher({
   drafts,
   activeDraftId,
   onSelect,
+  onDelete,
+  onRename,
 }: {
   drafts: OrderWithItems[];
   activeDraftId: string;
   onSelect: (id: string) => void;
+  onDelete: (id: string) => void;
+  onRename: (id: string) => void;
 }) {
   const { theme } = useUnistyles();
   return (
@@ -50,17 +54,29 @@ function DraftSwitcher({
         renderItem={({ item: draft }) => {
           const active = draft.id === activeDraftId;
           return (
-            <TouchableOpacity
-              onPress={() => onSelect(draft.id)}
-              style={[stylesheet.switcherPill, active && stylesheet.switcherPillActive]}
-            >
-              <Text style={[stylesheet.switcherText, active && stylesheet.switcherTextActive]}>
-                {draft.label ?? 'Default'}
-              </Text>
-              <Text style={[stylesheet.switcherCount, active && { color: theme.colors.primaryMuted }]}>
-                {draft.items.length}
-              </Text>
-            </TouchableOpacity>
+            <View style={stylesheet.switcherPillWrapper}>
+              <TouchableOpacity
+                onPress={() => onSelect(draft.id)}
+                onLongPress={() => onRename(draft.id)}
+                delayLongPress={400}
+                activeOpacity={0.85}
+                style={[stylesheet.switcherPill, active && stylesheet.switcherPillActive]}
+              >
+                <Text style={[stylesheet.switcherText, active && stylesheet.switcherTextActive]}>
+                  {draft.label ?? 'Default'}
+                </Text>
+                <Text style={[stylesheet.switcherCount, active && { color: theme.colors.primaryMuted }]}>
+                  {draft.items.length}
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => onDelete(draft.id)}
+                style={stylesheet.switcherClose}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              >
+                <Ionicons name="close-circle" size={16} color={theme.colors.danger} />
+              </TouchableOpacity>
+            </View>
           );
         }}
       />
@@ -222,6 +238,8 @@ export default function HomeScreen() {
   const [showVendorPicker, setShowVendorPicker] = useState(false);
   const [showCopySheet, setShowCopySheet] = useState(false);
   const [showShareSheet, setShowShareSheet] = useState(false);
+  const [showRenameModal, setShowRenameModal] = useState(false);
+  const [renameTargetId, setRenameTargetId] = useState<string | null>(null);
   const [pastOrders, setPastOrders] = useState<OrderWithItems[]>([]);
   const [activeFilter, setActiveFilter] = useState<Category | 'All'>('All');
   const [search, setSearch] = useState('');
@@ -286,6 +304,22 @@ export default function HomeScreen() {
     setShowNewListModal(false);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   };
+
+  const handleOpenRename = (draftId: string) => {
+    setRenameTargetId(draftId);
+    setShowRenameModal(true);
+  };
+
+  const handleRenameConfirm = async (label: string) => {
+    if (!renameTargetId) return;
+    await orderRepository.updateLabel(renameTargetId, label);
+    setShowRenameModal(false);
+    setRenameTargetId(null);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+  };
+
+  // Placeholder — implemented in Task 4
+  const handleDeleteDraft = (draftId: string) => { void draftId; };
 
   const handleAddItem = async () => {
     if (!vendor) return;
@@ -402,15 +436,22 @@ export default function HomeScreen() {
           drafts={drafts}
           activeDraftId={activeDraft.id}
           onSelect={setActiveDraftId}
+          onDelete={handleDeleteDraft}
+          onRename={handleOpenRename}
         />
       )}
 
-      {/* Active draft label — shown when a label exists */}
-      {activeDraft?.label && drafts.length === 1 && (
-        <View style={stylesheet.labelRow}>
+      {/* Active draft label — shown for single drafts (long-press to rename) */}
+      {activeDraft && drafts.length === 1 && (
+        <TouchableOpacity
+          onLongPress={() => handleOpenRename(activeDraft.id)}
+          delayLongPress={400}
+          activeOpacity={0.85}
+          style={stylesheet.labelRow}
+        >
           <Ionicons name="home-outline" size={13} color={theme.colors.textMuted} />
-          <Text style={stylesheet.labelText}>{activeDraft.label}</Text>
-        </View>
+          <Text style={stylesheet.labelText}>{activeDraft.label ?? 'Default'}</Text>
+        </TouchableOpacity>
       )}
 
       {/* Progress bar removed — checked = delivery verification, not applicable to drafts.
@@ -540,6 +581,18 @@ export default function HomeScreen() {
         onCancel={() => setShowNewListModal(false)}
       />
 
+      {/* Rename label modal */}
+      <LabelModal
+        visible={showRenameModal}
+        mode="rename"
+        initialLabel={drafts.find((d) => d.id === renameTargetId)?.label ?? ''}
+        onConfirm={handleRenameConfirm}
+        onCancel={() => {
+          setShowRenameModal(false);
+          setRenameTargetId(null);
+        }}
+      />
+
       {/* Copy from previous order sheet */}
       <CopyFromOrderSheet
         visible={showCopySheet}
@@ -645,6 +698,15 @@ const stylesheet = StyleSheet.create((theme) => ({
     fontSize: theme.fontSize.xs,
     color: theme.colors.textFaint,
     fontWeight: theme.fontWeight.medium,
+  },
+  switcherPillWrapper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginRight: theme.spacing.xs,
+  },
+  switcherClose: {
+    marginLeft: -4,
+    padding: 2,
   },
   // Label row (single draft with label)
   labelRow: {
