@@ -26,6 +26,16 @@ _Avoid_: Order name, order title, list name
 A single line in an order, carrying a name, quantity, unit, and category. Items belong to exactly one order.
 _Avoid_: Product, SKU, line item
 
+### Reference data
+
+**Unit**:
+A unit of measurement applied to an item's quantity (e.g. `kg`, `litre`, `mg`, `strip`). Units are user-extensible — the app seeds a set of default units, and any unit the user types when saving an item is persisted and reused later. Units carry no metadata; a unit is just a name. Unit names are normalized to lowercase and matched case-insensitively to prevent duplicates. Items reference a unit via a foreign key to the `units` table.
+_Avoid_: Measure, denomination, scale
+
+**Category**:
+A grouping label applied to an item (e.g. `Cleaning`, `Kitchen`, `Spices`). Categories are user-extensible — the app seeds a set of default categories, and the user can create custom ones. Each category carries display metadata: a color, a background color, and an icon. Categories drive the visual styling of item badges and the grouping headings in the "grouped" WhatsApp message format. Items reference a category via a foreign key to the `categories` table.
+_Avoid_: Group, section, type, tag
+
 ### Item states
 
 **Excluded**:
@@ -49,6 +59,12 @@ _Avoid_: Share, export, dispatch
 **Mark as sent**:
 A manual status transition from `draft` to `sent` for orders that were sent outside the app (e.g. copied to clipboard, or handed off via another messaging app). Performs only the transition — no message formatting or handoff. Distinct from **Send**, which formats and hands off via WhatsApp and then prompts to confirm the same transition. User-facing copy reads "I already sent it".
 _Avoid_: Send, share, dispatch
+
+### Reference data management
+
+**Force reassign**:
+The action required when deleting a unit or category that is still in use by items. The user picks a replacement unit or category, and all items referencing the deleted entry are bulk-updated to the replacement. This applies to all items across all orders, including historical ones — the app maintains a single current state of truth, not an immutable audit log.
+_Avoid_: Merge, migrate, reclassify
 
 ### Quantities and deltas
 
